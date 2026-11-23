@@ -1,0 +1,67 @@
+\section{Discussion, Limitations and 6G Outlook}\label{sec:discussion}
+
+\subsection{Threats to validity}
+\begin{itemize}
+\item \textbf{System-level abstraction.} The simulator abstracts the physical layer to one
+steerable beam per satellite, uses a frequency-layer colouring by satellite index, and
+treats interference prediction as deterministic. Real NTN satellites serve many beams, each a cell with its
+own SSB, so a UE's candidates are cells rather than satellites and there are more of them.
+EPHEMO's rule applies unchanged per cell, and more candidates leave more to prune, but beam
+switching within a satellite is not simulated. Most studies use synthetic skylines
+rather than the TR~38.811 clutter model; with the ns-3 implementation of that model
+(Sec.~\ref{sec:ns3}) the reliability results hold, but the urban energy saving does not. The real-city study (Sec.~\ref{sec:city})
+replaces them with LiDAR geometry, but blockage there is still a binary line-of-sight test
+with a fixed NLoS loss, without diffraction, reflection or foliage attenuation.
+\item \textbf{Prior art.} Service-time gating~\cite{lg2024measurement} is as reliable as default
+EPHEMO in the synthetic static studies and cheaper everywhere; EPHEMO's advantage over it is
+reliability where prediction errs. EPHEMO with a service-time window closes the energy gap, and
+computing service times from confidence bounds does not reproduce EPHEMO's result
+(Sec.~\ref{sec:svct}).
+\item \textbf{Link margin.} The main link budget is about 12~dB more favourable than the
+SINR measured on today's direct-to-cell service. At that measured level EPHEMO is more reliable
+than every other predictive policy but uses more measurement energy than PRED-K
+(Sec.~\ref{sec:d2c}). The energy results hold for links with several dB of margin above the
+handover threshold.
+\item \textbf{Mostly simulation.} The handover results do not come from a real UE or network. Real
+satellite orbits, measured ephemeris error, measured buildings and real streets remove the
+\emph{geometric} assumptions, and a field check on logged smartphone measurements
+(Sec.~\ref{sec:field}) confirms the blockage, calibration and pruning behaviour. But that
+check uses navigation satellites in medium Earth orbit, and the LEO radio channel and the UE
+remain modelled.
+\item \textbf{Cost model.} The RRM cost model counts SMTC windows and gaps but does not
+simulate RRC signalling, reporting delay or gap-sharing among frequency layers.
+\item \textbf{Energy constants.} The constants are assumptions mapped from TR~38.840, not
+measurements on a device. Absolute energy scales linearly with $P_{\mathrm{meas}}$ and with
+the samples per measurement, so the \emph{ratios} between policies do not depend on either.
+The ratios are also stable under the TR~38.840 relative power model with sleep-exit costs
+and under inter/intra cost ratios from 1 to 10 (Table~\ref{tab:energy}).
+\item \textbf{Re-implemented baselines.} LCB-CHO and PLAN are our re-implementations of
+published ideas, not the authors' code. We gave LCB-CHO a radio fallback and PLAN our
+learned residual model, so both are, if anything, stronger than their originals in
+blockage.
+\item \textbf{Statistics and tuning.} ``Same reliability'' means no significant paired
+difference, within the confidence intervals we report (in the main urban study, at most
+0.016~RLF/min more than PRED-K). All UEs of a study share one draw of the ephemeris errors and
+one constellation epoch, so they differ by position and skyline only. EPHEMO's default
+parameters were developed on the seed of the reported studies; only the looser calibration
+target for moving UEs was chosen on separate seeds. The sensitivity study (supplementary material, Sec.~S3)
+shows that the defaults are not a finely tuned point.
+\item \textbf{Mitigations.} All parameters and seeds are public, and results are paired
+across policies.
+\end{itemize}
+
+\subsection{What would change with real systems}
+Real constellations (Sec.~\ref{sec:tle}) change pass geometry and density, not the decision
+structure EPHEMO exploits. The exception is a sparse shell, where coverage rather than
+measurement limits reliability. Moving UEs need the directional model referenced to their
+direction of travel, and a heading estimate within about 10$^\circ$; larger errors cost both
+reliability and energy (Sec.~\ref{sec:moving}). On real streets in dense city centres
+(Sec.~\ref{sec:city}) blockage changes every few metres: EPHEMO stays the most reliable
+non-calibrated policy, but its energy saving largely disappears and it hands over more
+often. Stops, indoor transitions and a map-aided prior remain to be tested. The next steps are integration into an
+open NR-NTN protocol stack and validation of the energy model on an NTN-capable test UE and
+network emulator.
+
+\subsection{Towards 6G NTN standardisation}
+Together, the proposals of Sec.~\ref{sec:rrc} give 6G one knob, $\alpha$, that trades UE
+energy against reliability in the same way on every device and in every environment.

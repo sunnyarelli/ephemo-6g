@@ -1,0 +1,94 @@
+\section{Evaluation Methodology}\label{sec:setup}
+
+\subsection{Scenarios and statistics}
+UEs are dropped uniformly within $\pm0.3^\circ$ of London, Manchester, Edinburgh, Cardiff
+and Belfast. Each UE has its own random skyline and is simulated for 30~minutes in 0.5~s
+steps. The main study uses 100 UEs per environment (150 UE-hours and 1.08~million
+decision steps per policy). The moving-UE study uses \nMobUes{} fresh UEs per mobility
+profile. The Ka-band, ablation, Pareto, calibration, ephemeris, real-constellation,
+real-city, LUCB, sensitivity, A3 and heading-error studies use 40 fresh UEs each, and the power-on study
+uses 60. Every policy sees an identical channel realisation and identical
+measurement noise for a given UE, so all comparisons are \emph{paired}.
+
+We report means with 95\% confidence intervals across UEs. For differences between EPHEMO
+and each baseline we report the paired mean difference with a 95\% bootstrap confidence
+interval (5000 resamples) and a Wilcoxon signed-rank $p$-value. The two answer different
+questions. The interval concerns the \emph{mean} difference, while the Wilcoxon test uses
+the ranks of the per-UE differences, with zero differences split evenly. They can disagree
+when most UEs show no difference and a few show a large one, so we report both. Each group of
+studies is reproduced by its own seeded script: 5340 policy runs for the synthetic studies,
+5040 for the real-constellation study, 4920 for the moving-UE, real-city, LUCB and
+sensitivity studies, 2320 for the power-on, A3 and heading-error checks, 900 for A3 with
+s-Measure, 990 for the calibrated direct-to-cell check (including its calibration on
+development seeds), 1820 for the service-time comparison, 1620 for the SVC-U and EPHEMO-S
+check and 1400 for the check with the ns-3 channel models. The one parameter tuned for these studies, the looser
+calibration target for moving UEs (Sec.~\ref{sec:moving}), was chosen on separate
+development seeds.
+
+\subsection{Real UK city geometry}\label{sec:citysetup}
+To test EPHEMO on geometry we did not design, three 2~km$\times$2~km areas use measured
+buildings and streets: the City of London and Manchester city centre (urban,
+$L_{\mathrm{NLoS}}=25$~dB) and suburban Didsbury in south Manchester (18~dB). Building and
+terrain heights come from the Environment Agency 1~m LiDAR composite (last-return surface
+and terrain models)~\cite{ealidar}, and streets from OpenStreetMap~\cite{osm}. Objects
+narrower than 3~m, such as lamp posts, signs and small trees, are removed by a
+3~m$\times$3~m grey-scale opening. The UE's horizon in each 1$^\circ$ azimuth bin is then
+ray-traced over the surface model from 1.5~m above the ground, out to 450~m, with grid
+convergence corrected so that azimuths are true. Static UEs stand at random points on the
+street network of the central 1.08~km$\times$1.08~km, avoiding points under roofs and arcades.
+Moving UEs walk or drive the real street graph. At each junction they take a random street
+other than the one they came from, and the horizon is re-traced every 2~m (at every 0.5~s
+step, about 7~m, for vehicles). Bridges,
+tunnels and covered ways are excluded, because the surface model shows a deck or a roof
+above them. Shadowing, NLoS loss and every other radio model are those of
+Sec.~\ref{sec:system}, and the satellite geometry is computed at each UE's true position. Data sources, licences and checks are in the supplementary material, Sec.~S5.
+
+\subsection{Baselines}
+Seven policies are compared:
+\begin{enumerate}
+\item \textbf{A3}: legacy measurement-based handover with a 3~dB offset and 1~s
+time-to-trigger. It measures every visible satellite at every step.
+\item \textbf{CHO-T}: Rel-17/18-style time-triggered CHO. It leaves 10~s before the serving
+satellite sets and targets the candidate with the longest remaining visibility, verified by
+measurement.
+\item \textbf{LCB-CHO}: the uncertainty-aware CHO timing of Khan~\cite{iqbal2026lcb},
+independently re-implemented from the method described in its public repository (no code reused). The remaining usable time $T$ is
+predicted from ephemeris geometry. Its deviation $\sigma_T$ is \emph{assumed}: 1$^\circ$
+elevation, 1.5~dB margin, 0.2~s measurement and 1~s delay errors, propagated through the
+local SINR slope. The trigger is $T-1.645\,\sigma_T\le3.1$~s, and candidates are ranked by
+the same safe time. To make this baseline stronger in blockage we add a radio fallback,
+triggering also when the filtered serving SINR falls below $\gamma$.
+\item \textbf{PLAN}: PreHO-style planned handover~\cite{he2026preho}. The next target is the
+candidate with the longest point-predicted dwell (greedy longest-dwell chaining, which
+minimises handovers for interval coverage), executed when the expected serving SINR crosses
+$\gamma$. Only the planned target and one fallback are measured. It uses the \emph{same}
+learned residual model as EPHEMO, so the comparison isolates the value of
+uncertainty-driven measurement. It does not reproduce PreHO's optimisation algorithm.
+\item \textbf{PRED-K}: the same predictor and residual model with a \emph{fixed} top-3
+measurement schedule every 5~s. Sec.~\ref{sec:pareto} sweeps 16 settings of $K$ and period.
+\item \textbf{EPHEMO}: the proposed scheme with fixed $z=1$.
+\item \textbf{EPHEMO-A}: the proposed scheme with online calibration, $\alpha=0.1$.
+\end{enumerate}
+Three further policies are evaluated in separate studies. \textbf{SVC-T} implements the idea of
+the closest prior art~\cite{lg2024measurement}: the UE measures neighbours only while the serving
+satellite's remaining ephemeris service time is below $T_{\mathrm{svc}}=60$~s, and only neighbours
+with at least 60~s of remaining service time, all of them once every 5~s. It shares PRED-K's
+predictor, triggers and verification, so only the measurement-selection rule differs; the
+thresholds were set once, before any run, and Sec.~\ref{sec:svct} sweeps $T_{\mathrm{svc}}$.
+The same section adds two straightforward combinations of SVC-T with the learned uncertainty
+(SVC-U) and EPHEMO with a service-time window (EPHEMO-S). \textbf{LUCB} applies textbook
+best-arm identification~\cite{kalyanakrishnan2012lucb} directly. The arms are the
+ephemeris-visible candidates and the reward is the measured SINR, assumed stationary. Each
+arm's mean starts from the point prediction as one pseudo-sample, with radius
+$\beta\sigma/\sqrt{1+n}$ ($\beta=1$, $\sigma=3$~dB). Every 5~s the UE samples the empirical
+best arm and its strongest challenger unless they are separated, and at a trigger it
+verifies candidates in order of lower bound. LUCB shares EPHEMO's predictor, residual model,
+triggers and verification, so only the measurement-selection rule differs. \textbf{EPHEMO
+with north-fixed bins} is the moving-UE ablation of Sec.~\ref{sec:moving}.
+
+\subsection{Key performance indicators}
+We report reliability as RLF plus handover failures per minute (RLF+HOF) and outage;
+mobility as handovers per minute, ping-pong rate (a return within 30~s) and mean serving
+SINR; cost as neighbour measurements per second (intra- and inter-frequency), measurement
+energy in mJ per minute, gap interruption, gap load and the daily battery share of a
+4000~mAh, 3.85~V handset; and calibration as the interval miss rate.

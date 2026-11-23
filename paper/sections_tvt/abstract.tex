@@ -1,0 +1,19 @@
+In sixth-generation (6G) direct-to-device access over low-Earth-orbit (LEO) satellites,
+a handheld or vehicle sees about 20 satellites, so neighbour measurements dominate its
+mobility cost. Ephemeris tells the user equipment (UE) which satellites will serve it, not where blockage or ephemeris error makes that prediction wrong. In EPHEMO-6G, the UE predicts
+each candidate's dwell time as a confidence interval learned from its own
+measurement residuals, measures a neighbour only if its optimistic dwell could beat the best
+pessimistic dwell, and calibrates the intervals online to a target miss rate. It maps onto
+3GPP Release 17/18 with proposed 6G signalling. With 720 satellites and 300 static devices, it
+matches the reliability of a fixed top-$K$ schedule with 68--95\% less
+neighbour-measurement energy, and 54--65\% less for static devices on LiDAR-mapped London and
+Manchester streets. Against measurement-based handover it saves over 99\% of
+the energy and, at a standard time-to-trigger, 87\% of the radio-link failures.
+Gating measurements by service time, the closest prior art, is cheaper, but its
+reliability has a floor, and computing service times from confidence bounds raises its
+failures. EPHEMO-6G goes below that floor: 43--46\% fewer link failures on real Starlink and
+OneWeb orbits with measured ephemeris error and 11--21\% fewer for pedestrians and vehicles
+moving through both cities. With a service-time window it does so at the same energy.
+Calibration holds on Hong Kong smartphone logs; on ns-3's 3GPP
+channel models, EPHEMO-6G is never less reliable. At the SINR of a deployed direct-to-cell service, it trades energy
+for reliability.

@@ -1,0 +1,360 @@
+\section{Illustrative RRC Configuration}\label{app:rrc}
+This section sketches how the two deployment modes of the main paper (Section VI) look in RRC.
+Field names follow TS~38.331 where an equivalent exists. The listing is simplified and
+\emph{not} normative. Fields marked \texttt{-- 6G} are proposals of this paper.
+
+\noindent\textbf{Mode 1 (Rel-17/18, UE implementation).} One measurement object per frequency
+layer is configured. Extra SMTCs follow groups of satellites with similar delay, and the gap
+pattern serves the two other layers. CHO combines a time condition with a quality
+condition. EPHEMO only decides, inside the UE, which configured neighbours to sample.
+\begin{lstlisting}
+MeasObjectNR (layer f1, serving layer)
+  ssbFrequency        f1
+  smtc                periodicityAndOffset sf20:0, duration sf2
+  smtc4list-r17       { offset for satellite group 2 + cell list,
+                        offset for satellite group 3 + cell list }
+MeasGapConfig
+  gapFR1              mgrp ms40, mgl ms6, gapOffset 0
+ConditionalReconfiguration (per CHO candidate)
+  condExecutionCond   condEventT1-r17 (t1-Threshold, duration)
+                      + condEventA4 (rsrp threshold)
+\end{lstlisting}
+
+\noindent\textbf{Mode 2 (6G, network-assisted).} The UE reports calibrated dwell bounds for
+its best candidates. The network answers with a per-UE cell list and target miss rate, and
+activates gaps only when a reported candidate lies on another layer.
+\begin{lstlisting}
+UEAssistanceInformation                                 -- 6G
+  dwellBoundReport SEQUENCE (SIZE (1..8)) OF {
+    physCellId, ssbFrequency,
+    dwellLow  (s, 0..255),   dwellHigh (s, 0..255) }
+  intervalMissRate (percent)
+MeasConfig                                              -- 6G
+  ephemoConfig {
+    targetMissRate     alpha (1..50 %)
+    measBudget         B (1..8)
+    planWindow         T_plan (s)
+    residualPriorArea  area id of a network-aggregated prior }
+\end{lstlisting}
+A report of 8 candidates fits in about 50 bytes (6 bytes per candidate). It is sent only when the ranking by
+$D^-$ or $D^+$ changes, which happens a few times per satellite pass.
+
+\section{What the UE Learns}\label{sup:model}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_residual_model.pdf}
+\caption{Residual model of one urban-canyon UE after 30 minutes: learned mean (left) and
+predictive standard deviation (right) against the true skyline. Light regions on the right
+have been measured; grey regions remain at the prior and are where EPHEMO will spend its
+next measurements. From the UK, a 53$^\circ$ shell rarely crosses the northern sky.}
+\label{fig:model}
+\end{figure*}
+
+Fig.~\ref{fig:model} shows the \resModelBytes-byte model of one urban-canyon UE. The learned
+mean reproduces the walls across the street. The uncertainty stays at the prior only in
+directions no satellite has crossed. These are exactly the directions where EPHEMO's
+intervals are wide and where it will measure first when a satellite rises there.
+
+\section{Additional Results}\label{sup:results}
+
+\subsection{Paired statistics, urban canyon}
+Table~\ref{tab:paired} gives the numbers behind the urban-canyon rows of the paired comparison in the main paper.
+
+\input{../generated/tab_paired}
+
+\subsection{Ka-band, full table}
+Fig.~\ref{fig:ka} and Table~\ref{tab:ka} give the Ka-band VSAT-class sensitivity study.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_ka.pdf}
+\caption{Ka-band VSAT-class terminal (\nKaUes{} UEs per environment): RLF+HOF and
+neighbour-measurement energy (log scale).}
+\label{fig:ka}
+\end{figure}
+
+\input{../generated/tab_ka}
+
+\subsection{Calibration of the predicted intervals}
+Table~\ref{tab:cal} gives the interval miss rate behind the calibration results of the main
+paper.
+
+\input{../generated/tab_cal}
+
+\subsection{Ephemeris error, numeric values}
+Fig.~\ref{fig:sweep} and Table~\ref{tab:sweep} give the ephemeris-error sweep of the main paper.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_eph_sweep.pdf}
+\caption{Urban-canyon RLF+HOF vs.\ ephemeris along-track error (\nSweepUes{} UEs).}
+\label{fig:sweep}
+\end{figure}
+
+\input{../generated/tab_sweep}
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_sinr_cdf.pdf}
+\caption{CDF of the serving SINR in the urban canyon, S-band.}
+\label{fig:cdf}
+\end{figure}
+
+\subsection{Parameter sensitivity}
+Table~\ref{tab:sens} changes one EPHEMO parameter at a time on \nExtUes{} urban-canyon UEs.
+Across $B\in[1,5]$, $w_{\min}\in[0,20]$~s and $T_{\mathrm{plan}}\in[30,120]$~s, RLF stays
+within \sensRlfMin--\sensRlfMax/min and energy within \sensEnergyMin--\sensEnergyMax~mJ/min,
+against \sensPredkEnergy~mJ/min for PRED-K on the same UEs. Only $B=1$ raises RLF
+significantly (by \sensBoneRlfUp/min, \sensBoneRlfP). A longer planning window costs a little
+energy with no measurable gain in reliability. The default setting is therefore not a
+finely tuned point.
+
+\input{../generated/tab_sens}
+
+\subsection{Serving-SINR distribution}
+Fig.~\ref{fig:cdf} shows the serving-SINR distribution in the urban canyon. A3 keeps the
+UE on the strongest satellite at the price of frequent handovers. The predictive policies
+trade about 1--2~dB of mean SINR for far fewer handovers. CHO-T and LCB-CHO stay longest
+on low-elevation satellites.
+
+\section{Real-Constellation Validation}\label{sup:tle}
+\noindent\textbf{Data.} We use a CelesTrak snapshot of 20~Oct.~2026~\cite{celestrak}. For each
+satellite it holds the public GP (TLE) elements of USSPACECOM~\cite{spacetrack} and the
+supplemental GP elements, which CelesTrak fits to the operator's own ephemeris. The public
+elements are included in \texttt{data/tle/} of the repository. The operator-derived
+supplemental elements are not redistributed; \texttt{scripts/fetch\_tle.py} downloads them
+and checks them against the SHA-256 checksums of the paper's snapshot. Shells are selected by mean altitude and inclination. Satellites whose public
+elements are more than 3~days older than the reference time are excluded; only one
+satellite, in the 465~km shell, was. Simulation time 0 is the latest supplemental epoch.
+
+\noindent\textbf{Propagation.} Both element sets are propagated with SGP4~\cite{vallado2006sgp4}.
+TEME positions are rotated to Earth-fixed coordinates with GMST; polar motion and UT1--UTC
+are ignored, which causes metre-level errors. Only satellites that rise above $-8^\circ$ at a
+central UK point during the run are kept. Of these, each UE tracks those that reach
+8$^\circ$ elevation during the run: on average 61 (360~km), 653 (465~km) and 138 (OneWeb). The link budget, skylines and policies are those of the main
+study.
+
+\noindent\textbf{Measured ephemeris error.} Table~\ref{tab:tle_err} and
+Fig.~\ref{fig:tle_err} compare the public elements with the operator-derived ones at the
+reference time. The error is almost entirely along-track: 99.2--99.8\% of its squared
+magnitude. The median radial error is \tleSlLowRadialMed, \tleSlMidRadialMed{} and
+\tleOwRadialMed~m, and the median cross-track error \tleSlLowCrossMed, \tleSlMidCrossMed{}
+and \tleOwCrossMed~m, for the 360~km, 465~km and OneWeb shells respectively. The error grows
+with element age and is largest for the lowest shell, where drag is strongest. The
+synthetic 300~m error of the main study corresponds to fresh operator ephemeris, as a
+network would broadcast in SIB19. The public-TLE error is a pessimistic case, and the main
+study's 100~m--20~km sweep covers the median of every shell.
+
+\begin{table}[t]
+\centering
+\caption{Public-TLE ephemeris error against operator-derived elements.}
+\label{tab:tle_err}
+\footnotesize
+\input{../generated/tab_tle_error}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_tle_error.pdf}
+\caption{Measured public-TLE error. Left: CDF of the along-track error, with the main
+study's nominal 300~m and largest 20~km values marked. Right: median total error against
+element age.}
+\label{fig:tle_err}
+\end{figure}
+
+\noindent\textbf{Caveats.}
+\begin{itemize}
+\item The supplemental elements are a fit to the operator's \emph{predicted} ephemeris, so
+the measured error also contains that fit's error.
+\item Every shell uses the same TR~38.821 Set-1 link budget and counts co-channel interference
+from every visible satellite. This is pessimistic for the dense shells.
+\item The numbers in this section use the 40 UEs per environment of the real-constellation
+study; full per-environment tables are in \texttt{results/tle\_summary.md}.
+\end{itemize}
+
+\section{Real-City Geometry}\label{sup:city}
+\noindent\textbf{Data.} For each area, \texttt{scripts/fetch\_city.py} downloads a
+2~km$\times$2~km box of the Environment Agency 1~m LiDAR composite (last-return surface model
+and terrain model) through its Web Coverage Service~\cite{ealidar}, and the highway ways of
+the same box from OpenStreetMap through the Overpass API~\cite{osm}. Both sources are updated
+over time, so the script records the SHA-256 checksums of the files used for the paper in
+\texttt{data/city/manifest.json} and warns when a later download differs. The data files
+themselves are not redistributed. LiDAR data: \copyright~Environment Agency copyright and/or
+database right, Open Government Licence v3.0. Street data: \copyright~OpenStreetMap
+contributors, Open Database Licence 1.0.
+
+\noindent\textbf{Coordinates.} Latitude and longitude are converted to British National Grid
+with the Ordnance Survey transverse Mercator formulas and a 7-parameter Helmert transform.
+A unit test reproduces the Ordnance Survey worked example to the millimetre. Grid north
+differs from true north by $-1.5^\circ$ in London and $+0.2^\circ$ in Manchester; skyline
+azimuths are corrected to true north, because the satellite azimuths are true.
+
+\noindent\textbf{Checks.} Over the terrain model, the surface model gives 279~m for the
+tallest structure in the London box (22 Bishopsgate, 278~m) and 180~m for 30 St Mary Axe
+(180~m). St Paul's Cathedral reaches 100~m after the 3~m opening, which removes the narrow
+lantern and cross above the dome. In Manchester the tallest point is 157~m, at Deansgate
+Square, whose tallest tower is 201~m. The composite merges surveys from different years, so
+recent construction can be missing or incomplete; the study uses the geometry as surveyed.
+
+\noindent\textbf{Skylines and streets.} The horizon of each 1$^\circ$ bin is the largest
+elevation angle to any surface point along a ray through the bin centre, sampled every
+metre out to 450~m from 1.5~m above the terrain. Without the 3~m opening, lamp posts and signs
+next to the UE act as walls and raise the median horizon by about 2--4$^\circ$ (40 street points
+per area). Pedestrians use primary to residential and unclassified roads, service roads,
+pedestrian streets and footways; vehicles use the same public roads without service roads,
+pedestrian streets and footways. Neither uses trunk roads or motorways, and one-way streets
+and turn restrictions are ignored. Bridges, tunnels, covered, indoor,
+private and non-ground-level ways and area outlines are excluded. Static UEs are placed on
+street centrelines with probability proportional to street length, and points where the
+surface model is more than 2~m above the terrain (arcades, canopies) are skipped. Moving UEs
+start at a random junction of the central 1.08~km$\times$1.08~km and stay inside it, so that
+every 450~m ray stays within the downloaded box. A pedestrian in London makes about
+\cityLonPedTurns{} heading changes of 45$^\circ$ or more in 30~min, against
+\movPedTurns{} turns on the synthetic grid.
+
+\section{Calibration for Moving UEs}\label{sup:caldev}
+With a 10\% target, EPHEMO-A spends about as much energy as PRED-K on moving UEs, because one
+multiplier $z$ must cover both well-learned and unseen directions. Before choosing the
+operating point for the moving-UE study, we tested on \emph{development} seeds (seed 9090,
+\nCaldevUes{} UEs per group, not used by any reported study) whether one multiplier per group
+of residual-model bins does better. Groups are either direction sectors relative to the
+direction of travel, or evidence levels (how often a bin has been observed). Each grouped
+variant is compared with the single-multiplier curve at the same achieved miss rate
+(Table~\ref{tab:caldev}, \texttt{scripts/explore\_calibration.py}).
+
+The grouping did not help. At the same miss rate, the grouped variants differ from the
+single-multiplier curve by \caldevGapMin{} to \caldevGapMax~mJ/min: within run-to-run noise
+for direction sectors, and consistently worse for evidence groups. No grouped variant reaches
+the 10\% target (the closest reaches \caldevGroupedMissMin\%), because rarely observed sectors
+adapt slowly. Most misses come from bins that have never been observed: their prior standard
+deviation (10~dB) is small compared with the 25~dB step of a blockage transition. We
+therefore kept a single multiplier and chose the looser target $\alpha=0.2$ for moving UEs.
+
+\input{../generated/tab_caldev}
+
+\section{Field Check}\label{sup:field}
+\noindent\textbf{Data.} UrbanNav~\cite{urbannav} (Polytechnic University of Hong Kong, MIT
+licence) records several GNSS receivers on one vehicle with a SPAN-CPT reference. We use the
+NMEA logs of the Google Pixel~4, the Huawei P40~Pro and the u-blox ZED-F9P for the Medium-Urban-1
+(785~s) and Deep-Urban-1 (1536~s) runs, and the reference heading. \texttt{scripts/fetch\_field.py}
+downloads them and records their SHA-256 checksums in \texttt{data/field/manifest.json}; the
+logs are not redistributed.
+
+\noindent\textbf{Replay.} NMEA \texttt{GSV} sentences list every satellite that the receiver's
+ephemeris places in view, with elevation, azimuth and, if tracked, C/N0 (first signal of
+each constellation only). The line-of-sight envelope is the 90th percentile of the tracked
+C/N0 per 5$^\circ$ elevation bin of the \emph{other} run, and the excess loss is the envelope
+minus the measured C/N0. For an untracked satellite the measured C/N0 is censored, and the
+excess loss is taken as at least the envelope minus the receiver's tracking floor (the 1st
+percentile of its tracked C/N0). Every 5~s, for each satellite above 15$^\circ$, the residual
+model gives the interval $[\mu-z\sigma,\mu+z\sigma]$ of the excess loss. If the whole interval
+lies below the usable threshold of 6~dB, or above it, the decision (usable or not) is taken
+without measurement; it is wrong if the logged value says otherwise. Otherwise the satellite
+is measured: a miss is counted if the logged value lies outside the interval (for a censored
+value, if the interval lies entirely below it, which can only undercount such misses), the
+model is updated and, for EPHEMO-A, so is
+$z$. Bins are referenced to the vehicle's heading unless stated otherwise.
+
+\noindent\textbf{Robustness.} Across usable thresholds of 3, 6 and 10~dB, decision periods of
+2 and 5~s and elevation masks of 10$^\circ$ and 15$^\circ$, the calibrated miss rate stayed
+within 10.4--11.7\% for a 10\% target and 20.0--21.7\% for a 20\% target, for all six
+receiver--run pairs. Full tables are in \texttt{results/field\_validation.md}.
+
+\noindent\textbf{Limits.} Navigation satellites are about 20\,000~km away, transmit in L-band
+and stay in nearly the same direction for the whole run. The data therefore test blockage
+learning, interval calibration and pruning decisions, not LEO pass dynamics, handover timing,
+or measurement energy. The receivers are in or on a vehicle, so the results correspond to the
+vehicle profile.
+
+\section{Independent Channel: ns-3 TR~38.811 Models}\label{sup:ns3}
+\textbf{Set-up.} \texttt{scripts/run\_ns3\_check.py} builds each UE exactly as in the main study
+(Walker constellation, 300~m ephemeris error, S-band link, five UK sites, 40 fresh UEs per
+scenario, 30~min) and then replaces the true received power. For every visible satellite and
+0.5~s step it calls \texttt{CalcRxPower} of the ns-3.44 \texttt{ThreeGppNTN\{Rural, Suburban,
+Urban, DenseUrban\}PropagationLossModel} with the matching \texttt{ThreeGppNTN*ChannelConditionModel},
+at 2~GHz and otherwise default attributes~\cite{sandri2023ns3ntn}. The received power is our satellite
+EIRP plus UE antenna gain minus beam scan loss minus the ns-3 loss, which contains the free-space
+path loss, atmospheric loss, scintillation, the LoS/NLoS state with clutter loss, and shadow
+fading. Interference, measurement noise, RLF, energy and every policy are those of the main
+paper. Seeds are fixed per UE, and a second complete run reproduced every result exactly.
+
+\textbf{Temporal behaviour.} With the default update period of zero, ns-3 draws each satellite's
+LoS state once and keeps it for the whole pass. Its shadowing is correlated over the change of the
+UE--satellite position vector; a LEO satellite moves about 3.8~km per step, far beyond the
+correlation distance, so shadow fading is effectively redrawn every 0.5~s. The variant
+``LoS redrawn every 10~s'' sets the channel-condition update period to 10~s.
+
+\textbf{Geometry.} We observed that ns-3.44's
+\texttt{GeocentricConstantPositionMobilityModel::GetElevationAngle} deviates from the
+spherical-Earth elevation for satellites at a lower latitude than the UE (for example 41.6$^\circ$
+instead of 35.1$^\circ$ for a satellite at 45$^\circ$N seen from 51.5$^\circ$N), while it is exact for
+satellites at the same or a higher latitude. The TR~38.811 large-scale models depend only on
+elevation, distance and frequency, so each satellite is handed to ns-3 at its true elevation and
+distance, placed due north of the UE. A unit test (\texttt{tests/test\_ns3\_geometry.py}) checks
+that ns-3 then reports the true elevation (within 0.05$^\circ$) and distance (within 0.1\%).
+
+\textbf{Results.} Table~\ref{tab:ns3full} gives every policy. The median SINR of the best
+satellite in the dense-urban scenario is about 12.7~dB, close to the 12.2~dB of our main study.
+
+\input{../generated/tab_ns3full}
+
+\section{Reproducibility}\label{app:repro}
+
+\subsection{Software and run time}
+The simulator is pure Python (NumPy, Matplotlib; SciPy for the Wilcoxon test; sgp4 for the
+real-constellation study) and is tested on Python 3.9 and 3.12 by continuous integration,
+with 57 unit tests covering orbit geometry, TLE propagation, moving UEs, the British
+National Grid conversion, LiDAR horizons, street walks, the link budget, the residual model,
+the RRM and TR~38.840 energy models and every policy. The complete main study runs in under an hour
+on a 14-core laptop with \texttt{python scripts/run\_experiments.py}. The
+real-constellation study takes about 2.7~h with 4 worker processes, using
+\texttt{python scripts/run\_tle\_validation.py}. The moving-UE, real-city, LUCB and sensitivity studies take about 1.5~h with 6 worker
+processes, using \texttt{python scripts/fetch\_city.py} once and then
+\texttt{python scripts/run\_extensions.py}. The field check takes seconds, using
+\texttt{python scripts/fetch\_field.py} once and then
+\texttt{python scripts/run\_field\_validation.py}. The power-on, A3 and heading-error checks take about
+15~min with \texttt{python scripts/run\_reviewer\_checks.py}. A3 with s-Measure takes about a minute
+with \texttt{python scripts/run\_smeasure.py}, which reuses the stored per-UE results of the main
+study, and the link calibrated to measured direct-to-cell SINR about 10~min on two cores with
+\texttt{python scripts/run\_d2c\_check.py}. Service-time gating (SVC-T) is run on the same UEs with
+\texttt{python scripts/run\_svct\_check.py} and \texttt{python scripts/run\_svct\_extended.py}, which
+reuse the city and orbit data of the earlier studies, and
+\texttt{python scripts/make\_svct\_table.py} writes its table; \texttt{python scripts/run\_obvious\_check.py}
+and \texttt{python scripts/make\_obvious\_table.py} do the same for SVC-U and EPHEMO-S. The ns-3 check needs \texttt{pip install ns3} (ns-3.44) and takes about 40~min on two cores with
+\texttt{python scripts/run\_ns3\_check.py --update}; \texttt{python scripts/make\_ns3\_table.py}
+writes its tables. The repository also has a Dockerfile with pinned
+package versions and a script that runs every study in sequence
+(\texttt{bash reproduce.sh --full}); without \texttt{--full} it runs a short smoke test of
+each step on a temporary copy.
+The command
+\texttt{python scripts/make\_tables.py} regenerates every table of this paper from
+\texttt{results/*.json}. The base seed is 2026. Every UE's skyline, channel and
+measurement-noise seeds derive from it, so the per-UE CSV can be reproduced bit for bit.
+
+\subsection{Run time}
+One EPHEMO decision step, run every 0.5~s, takes \rtMeanMs~ms on average and \rtPnnMs~ms at the
+99th percentile in the Python~\rtPython{} reference implementation on a single core of the
+14-core laptop. A step evaluates about \rtLinkEvals{} link budgets (61 horizon samples for
+about \rtVisSats{} visible satellites). The learned model occupies 1944 bytes. The Python
+implementation's working memory per step peaks at \rtPeakKb~kB, mostly double-precision
+NumPy temporaries; we have not measured an embedded implementation.
+
+\subsection{Policy hyper-parameters}
+\begin{itemize}
+\item \textbf{Shared predictive settings} (PLAN, PRED-K, EPHEMO): horizon 120~s in 2~s
+steps; lead time 6~s; $\gamma=-2$~dB; admission margin 1~dB; L3 filter 0.5; quality trigger
+6~dB gain and 60~s dwell; $\sigma_{\mathrm{sh}}=2$~dB.
+\item \textbf{EPHEMO:} $z=1$, $B=3$, $T_{\mathrm{epoch}}=5$~s, $T_{\mathrm{plan}}=60$~s,
+window margin 3~dB, $w_{\min}=10$~s.
+\item \textbf{EPHEMO-A:} $\alpha=0.1$, $\eta=0.05$, $z\in[0.25,3]$.
+\item \textbf{Residual model:} bins of $10^\circ\times5^\circ$, $\eta_r=0.35$, 0.25~dB
+quantisation, $\sigma_{\mathrm{prior}}=10$~dB, $\sigma_{\min}=1$~dB, column prior above
+8~dB.
+\item \textbf{LCB-CHO:} as described in the main paper, with up to 3 candidates.
+\item \textbf{CHO-T:} 10~s guard, 5$^\circ$ elevation margin, $-2$~dB execution threshold,
+3 candidates.
+\item \textbf{LUCB:} $\beta=1$, $\sigma=3$~dB, one pseudo-sample from the point prediction,
+5~s epoch, up to 3 candidates verified at a trigger; shared predictive settings as above.
+\end{itemize}
+

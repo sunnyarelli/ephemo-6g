@@ -1,0 +1,40 @@
+\section{Introduction}\label{sec:intro}
+\IEEEPARstart{I}{MT-2030} (6G) targets ubiquitous connectivity~\cite{itu2160}, and integrated
+satellite--terrestrial access is one of its defining
+capabilities~\cite{giordani2021ntn,kodheli2021survey,lin2021path6g}. 3GPP NR-NTN (Rel-17/18)
+already serves handheld UEs through LEO satellites: it broadcasts ephemeris, supports conditional
+handover (CHO) with time- and location-based conditions and adapts measurement timing to
+satellite delays~\cite{lin2021space,tr38821,ts38331,ts38300}. A 600~km LEO satellite is visible for
+only a few minutes, so mobility is continuous. With about 20 satellites in view, a UE that measures
+every neighbour spends most of its mobility budget on measurements, and every inter-frequency
+neighbour needs a measurement gap that interrupts the serving link~\cite{ts38133}.
+
+Ephemeris-based prediction removes most measurements: targets and times can be
+planned~\cite{he2026preho}, CHO timing can be made robust with a confidence
+bound~\cite{iqbal2026lcb}, and local blockage can be learned or
+mapped~\cite{corici2026skyline,motorola2025obstruction}. But prediction errs where it matters: in
+street canyons, behind buildings and in directions the UE has not yet observed. A fixed
+measurement schedule spends measurements on candidates whose outcome is already certain, and
+point prediction measures too little where it is unreliable. The question that sets measurement
+cost is \emph{which neighbours a predictive UE still needs to measure}. It has not been answered
+with the quantity best suited to it: the UE's own calibrated prediction uncertainty.
+
+This paper makes the following contributions:
+\begin{itemize}
+\item \textbf{EPHEMO-6G.} The UE learns dwell-time confidence intervals from its own measurement
+residuals in a 1.9~kB directional model and measures a neighbour only when the neighbour's
+optimistic dwell exceeds the best pessimistic dwell, a rule that is provably safe whenever the
+intervals are valid (Sec.~\ref{sec:design}).
+\item \textbf{Online calibration and standards mapping.} The intervals are calibrated online with a distribution-free bound on the long-run miss rate (Sec.~\ref{sec:calib}), and the scheme maps onto Rel-17/18 RRC with proposed 6G signalling (Sec.~\ref{sec:rrc}).
+\item \textbf{Evaluation.} We evaluate EPHEMO with an RRM energy model of SMTC windows and gaps, re-implementations
+of the closest schemes, real Starlink and OneWeb orbits with measured ephemeris error, real UK
+streets and buildings from LiDAR, moving UEs, public smartphone logs, a link calibrated to a
+deployed direct-to-cell service and the independent ns-3 implementation of the 3GPP TR~38.811
+channel (Sec.~\ref{sec:results}).
+\item \textbf{Comparison with the closest prior art.} Service-time gating is cheaper, but its
+reliability has a floor that EPHEMO goes below; adding uncertainty to it directly makes it worse,
+whereas EPHEMO with a service-time window keeps EPHEMO's reliability at the energy of
+service-time gating (Sec.~\ref{sec:svct}).
+\end{itemize}
+Further studies are in the supplementary material, and every result is reproducible from open
+code.

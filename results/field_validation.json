@@ -1,0 +1,342 @@
+{
+ "meta": {
+  "dataset": "UrbanNav (Hong Kong), Hsu et al. 2023, MIT licence",
+  "runs": {
+   "Medium-Urban-1": {
+    "duration_s": 786.0,
+    "distance_km": 3.6430524271642515
+   },
+   "Deep-Urban-1": {
+    "duration_s": 1538.0,
+    "distance_km": 4.5088520959085265
+   }
+  },
+  "config": {
+   "period_s": 5.0,
+   "min_el": 15.0,
+   "usable_db": 6.0,
+   "heading_relative": true,
+   "z": 1.0,
+   "adaptive": false,
+   "target_miss": 0.1,
+   "z_step": 0.05,
+   "z_min": 0.25,
+   "z_max": 3.0,
+   "learn": true
+  }
+ },
+ "results": {
+  "Medium-Urban-1 | Pixel 4 (phone)": {
+   "blockage": {
+    "sat_epochs": 22492,
+    "untracked_pct": 44.09567846345367,
+    "attenuated_pct": 34.4255735372577,
+    "attenuated_median_db": 14.5,
+    "los_median_db": 6.0,
+    "track_floor_db": 14.0
+   },
+   "policies": {
+    "Ephemeris only": {
+     "decisions": 4499,
+     "measured_pct": 0.0,
+     "pruned_wrong_pct": 90.30895754612136,
+     "wrong_pct_of_all": 90.30895754612136,
+     "interval_miss_pct": 0.0,
+     "final_z": 1.0
+    },
+    "EPHEMO, north-fixed bins": {
+     "decisions": 4499,
+     "measured_pct": 4.3565236719270946,
+     "pruned_wrong_pct": 8.784568905414828,
+     "wrong_pct_of_all": 8.401867081573682,
+     "interval_miss_pct": 31.122448979591837,
+     "final_z": 1.0
+    },
+    "EPHEMO": {
+     "decisions": 4499,
+     "measured_pct": 8.601911535896866,
+     "pruned_wrong_pct": 8.487354085603112,
+     "wrong_pct_of_all": 7.757279395421205,
+     "interval_miss_pct": 44.44444444444444,
+     "final_z": 1.0
+    },
+    "EPHEMO-A, 10% target": {
+     "decisions": 4499,
+     "measured_pct": 37.67503889753279,
+     "pruned_wrong_pct": 4.63623395149786,
+     "wrong_pct_of_all": 2.88953100689042,
+     "interval_miss_pct": 10.619469026548673,
+     "final_z": 1.5250000000001487
+    },
+    "EPHEMO-A, 20% target": {
+     "decisions": 4499,
+     "measured_pct": 18.715270060013335,
+     "pruned_wrong_pct": 7.71123872026251,
+     "wrong_pct_of_all": 6.268059568793065,
+     "interval_miss_pct": 20.546318289786225,
+     "final_z": 1.2300000000000082
+    }
+   }
+  },
+  "Medium-Urban-1 | P40 Pro (phone)": {
+   "blockage": {
+    "sat_epochs": 28639,
+    "untracked_pct": 31.586298404273894,
+    "attenuated_pct": 33.96766646880128,
+    "attenuated_median_db": 14.0,
+    "los_median_db": 5.0,
+    "track_floor_db": 9.0
+   },
+   "policies": {
+    "Ephemeris only": {
+     "decisions": 5747,
+     "measured_pct": 0.0,
+     "pruned_wrong_pct": 81.93840264485819,
+     "wrong_pct_of_all": 81.93840264485819,
+     "interval_miss_pct": 0.0,
+     "final_z": 1.0
+    },
+    "EPHEMO, north-fixed bins": {
+     "decisions": 5747,
+     "measured_pct": 4.750304506699147,
+     "pruned_wrong_pct": 21.410303251735478,
+     "wrong_pct_of_all": 20.393248651470333,
+     "interval_miss_pct": 27.47252747252747,
+     "final_z": 1.0
+    },
+    "EPHEMO": {
+     "decisions": 5747,
+     "measured_pct": 10.022620497650948,
+     "pruned_wrong_pct": 17.443434538773932,
+     "wrong_pct_of_all": 15.69514529319645,
+     "interval_miss_pct": 33.15972222222222,
+     "final_z": 1.0
+    },
+    "EPHEMO-A, 10% target": {
+     "decisions": 5747,
+     "measured_pct": 37.14981729598051,
+     "pruned_wrong_pct": 12.763012181616833,
+     "wrong_pct_of_all": 8.021576474682442,
+     "interval_miss_pct": 11.053864168618267,
+     "final_z": 2.1250000000001856
+    },
+    "EPHEMO-A, 20% target": {
+     "decisions": 5747,
+     "measured_pct": 20.77605707325561,
+     "pruned_wrong_pct": 14.517900285526027,
+     "wrong_pct_of_all": 11.5016530363668,
+     "interval_miss_pct": 20.603015075376884,
+     "final_z": 1.3600000000000132
+    }
+   }
+  },
+  "Medium-Urban-1 | u-blox F9P": {
+   "blockage": {
+    "sat_epochs": 20089,
+    "untracked_pct": 29.3842401314152,
+    "attenuated_pct": 33.93897157648464,
+    "attenuated_median_db": 16.0,
+    "los_median_db": 3.299999999999997,
+    "track_floor_db": 8.0
+   },
+   "policies": {
+    "Ephemeris only": {
+     "decisions": 4060,
+     "measured_pct": 0.0,
+     "pruned_wrong_pct": 75.56650246305419,
+     "wrong_pct_of_all": 75.56650246305419,
+     "interval_miss_pct": 0.0,
+     "final_z": 1.0
+    },
+    "EPHEMO, north-fixed bins": {
+     "decisions": 4060,
+     "measured_pct": 5.812807881773399,
+     "pruned_wrong_pct": 25.052301255230127,
+     "wrong_pct_of_all": 23.59605911330049,
+     "interval_miss_pct": 33.47457627118644,
+     "final_z": 1.0
+    },
+    "EPHEMO": {
+     "decisions": 4060,
+     "measured_pct": 13.817733990147783,
+     "pruned_wrong_pct": 20.80594455558731,
+     "wrong_pct_of_all": 17.93103448275862,
+     "interval_miss_pct": 33.333333333333336,
+     "final_z": 1.0
+    },
+    "EPHEMO-A, 10% target": {
+     "decisions": 4060,
+     "measured_pct": 34.38423645320197,
+     "pruned_wrong_pct": 17.41741741741742,
+     "wrong_pct_of_all": 11.428571428571429,
+     "interval_miss_pct": 11.67621776504298,
+     "final_z": 2.17000000000012
+    },
+    "EPHEMO-A, 20% target": {
+     "decisions": 4060,
+     "measured_pct": 23.52216748768473,
+     "pruned_wrong_pct": 18.904991948470208,
+     "wrong_pct_of_all": 14.458128078817735,
+     "interval_miss_pct": 21.2565445026178,
+     "final_z": 1.600000000000009
+    }
+   }
+  },
+  "Deep-Urban-1 | Pixel 4 (phone)": {
+   "blockage": {
+    "sat_epochs": 47820,
+    "untracked_pct": 20.736093684650776,
+    "attenuated_pct": 35.64617314930992,
+    "attenuated_median_db": 14.0,
+    "los_median_db": 4.800000000000001,
+    "track_floor_db": 15.0
+   },
+   "policies": {
+    "Ephemeris only": {
+     "decisions": 9590,
+     "measured_pct": 0.0,
+     "pruned_wrong_pct": 73.52450469238791,
+     "wrong_pct_of_all": 73.52450469238791,
+     "interval_miss_pct": 0.0,
+     "final_z": 1.0
+    },
+    "EPHEMO, north-fixed bins": {
+     "decisions": 9590,
+     "measured_pct": 5.0573514077163715,
+     "pruned_wrong_pct": 26.457990115321252,
+     "wrong_pct_of_all": 25.119916579770596,
+     "interval_miss_pct": 24.948453608247423,
+     "final_z": 1.0
+    },
+    "EPHEMO": {
+     "decisions": 9590,
+     "measured_pct": 11.929092805005213,
+     "pruned_wrong_pct": 25.846554582050675,
+     "wrong_pct_of_all": 22.763295099061523,
+     "interval_miss_pct": 30.681818181818183,
+     "final_z": 1.0
+    },
+    "EPHEMO-A, 10% target": {
+     "decisions": 9590,
+     "measured_pct": 48.24817518248175,
+     "pruned_wrong_pct": 15.978238968365908,
+     "wrong_pct_of_all": 8.26903023983316,
+     "interval_miss_pct": 10.503566025502485,
+     "final_z": 2.1650000000004064
+    },
+    "EPHEMO-A, 20% target": {
+     "decisions": 9590,
+     "measured_pct": 22.690302398331596,
+     "pruned_wrong_pct": 21.94496897760993,
+     "wrong_pct_of_all": 16.96558915537018,
+     "interval_miss_pct": 20.358455882352942,
+     "final_z": 1.3900000000000008
+    }
+   }
+  },
+  "Deep-Urban-1 | P40 Pro (phone)": {
+   "blockage": {
+    "sat_epochs": 59445,
+    "untracked_pct": 17.352174278745057,
+    "attenuated_pct": 25.416771805870972,
+    "attenuated_median_db": 13.0,
+    "los_median_db": 3.3999999999999986,
+    "track_floor_db": 9.0
+   },
+   "policies": {
+    "Ephemeris only": {
+     "decisions": 11938,
+     "measured_pct": 0.0,
+     "pruned_wrong_pct": 60.89797285977551,
+     "wrong_pct_of_all": 60.89797285977551,
+     "interval_miss_pct": 0.0,
+     "final_z": 1.0
+    },
+    "EPHEMO, north-fixed bins": {
+     "decisions": 11938,
+     "measured_pct": 5.595577148601106,
+     "pruned_wrong_pct": 37.86157941437445,
+     "wrong_pct_of_all": 35.74300552856425,
+     "interval_miss_pct": 22.005988023952096,
+     "final_z": 1.0
+    },
+    "EPHEMO": {
+     "decisions": 11938,
+     "measured_pct": 15.856927458535768,
+     "pruned_wrong_pct": 31.806869089099056,
+     "wrong_pct_of_all": 26.76327693080918,
+     "interval_miss_pct": 23.34918119387216,
+     "final_z": 1.0
+    },
+    "EPHEMO-A, 10% target": {
+     "decisions": 11938,
+     "measured_pct": 64.83498073379126,
+     "pruned_wrong_pct": 18.41353025250119,
+     "wrong_pct_of_all": 6.47512146088122,
+     "interval_miss_pct": 10.478036175710594,
+     "final_z": 2.8000000000000043
+    },
+    "EPHEMO-A, 20% target": {
+     "decisions": 11938,
+     "measured_pct": 32.970346791757414,
+     "pruned_wrong_pct": 25.868532866783305,
+     "wrong_pct_of_all": 17.339587870665103,
+     "interval_miss_pct": 20.477642276422763,
+     "final_z": 1.9400000000000173
+    }
+   }
+  },
+  "Deep-Urban-1 | u-blox F9P": {
+   "blockage": {
+    "sat_epochs": 48195,
+    "untracked_pct": 30.142130926444654,
+    "attenuated_pct": 31.51571739807034,
+    "attenuated_median_db": 16.5,
+    "los_median_db": 4.0,
+    "track_floor_db": 8.0
+   },
+   "policies": {
+    "Ephemeris only": {
+     "decisions": 9672,
+     "measured_pct": 0.0,
+     "pruned_wrong_pct": 76.095947063689,
+     "wrong_pct_of_all": 76.095947063689,
+     "interval_miss_pct": 0.0,
+     "final_z": 1.0
+    },
+    "EPHEMO, north-fixed bins": {
+     "decisions": 9672,
+     "measured_pct": 7.454507857733664,
+     "pruned_wrong_pct": 26.57803597363423,
+     "wrong_pct_of_all": 24.596774193548388,
+     "interval_miss_pct": 15.533980582524272,
+     "final_z": 1.0
+    },
+    "EPHEMO": {
+     "decisions": 9672,
+     "measured_pct": 18.04177005789909,
+     "pruned_wrong_pct": 22.27828939069005,
+     "wrong_pct_of_all": 18.25889164598842,
+     "interval_miss_pct": 17.650429799426934,
+     "final_z": 1.0
+    },
+    "EPHEMO-A, 10% target": {
+     "decisions": 9672,
+     "measured_pct": 31.08974358974359,
+     "pruned_wrong_pct": 15.4688672168042,
+     "wrong_pct_of_all": 10.65963606286187,
+     "interval_miss_pct": 10.641835716661124,
+     "final_z": 1.9650000000002605
+    },
+    "EPHEMO-A, 20% target": {
+     "decisions": 9672,
+     "measured_pct": 20.55417700578991,
+     "pruned_wrong_pct": 18.714211348256118,
+     "wrong_pct_of_all": 14.867659222497933,
+     "interval_miss_pct": 20.321931589537222,
+     "final_z": 1.3200000000000003
+    }
+   }
+  }
+ }
+}

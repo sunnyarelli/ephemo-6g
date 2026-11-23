@@ -1,0 +1,34 @@
+{
+ "UrbanNav-HK-Medium-Urban-1.google.pixel4.nmea": {
+  "sha256": "7527934106799d87abda1f5312a5100f67cdc65441a0e54d36baae6cc9c4d29c",
+  "fetched": "2026-10-23"
+ },
+ "UrbanNav-HK-Medium-Urban-1.huawei.p40pro.nmea": {
+  "sha256": "c79ba78cec64a6f772be43ac8dba2a36f7b3302fec8eebf1d56acdcb1d5cf670",
+  "fetched": "2026-10-23"
+ },
+ "UrbanNav-HK-Medium-Urban-1.ublox.f9p.nmea": {
+  "sha256": "ff2f53a63ddc13d81bebbeba4808f468bddf07ce6941ec2ed11ec2876c812876",
+  "fetched": "2026-10-23"
+ },
+ "UrbanNav-HK-Medium-Urban-1.truth.txt": {
+  "sha256": "9d48bb497878aafbd17290789560394c72ecafec20c9e0eaff448418695d92bf",
+  "fetched": "2026-10-23"
+ },
+ "UrbanNav-HK-Deep-Urban-1.google.pixel4.nmea": {
+  "sha256": "279d0656abb21f4c33a413821d8db0f767b19427230b6604bf776186f78e209d",
+  "fetched": "2026-10-23"
+ },
+ "UrbanNav-HK-Deep-Urban-1.huawei.p40pro.nmea": {
+  "sha256": "c82f0d712ba7c2a0a6fd5baecc64d5df8c8c1c8394718d36c6633f0d493e037c",
+  "fetched": "2026-10-23"
+ },
+ "UrbanNav-HK-Deep-Urban-1.ublox.f9p.nmea": {
+  "sha256": "661493761b1d80b91e381623c7aac9943aeb8e7f84488bc4ad1c19df2a147251",
+  "fetched": "2026-10-23"
+ },
+ "UrbanNav-HK-Deep-Urban-1.truth.txt": {
+  "sha256": "cb35bc9ebfb171147d290672a46b9d7426475501c922d84ae81edde92c3ba272",
+  "fetched": "2026-10-23"
+ }
+}

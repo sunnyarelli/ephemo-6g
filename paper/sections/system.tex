@@ -1,0 +1,116 @@
+\section{System Model}\label{sec:system}
+
+\subsection{Constellation, geometry and ephemeris error}
+We consider a Walker-delta constellation~\cite{walker1984} of 36 planes $\times$ 20
+satellites at 600~km altitude and 53$^\circ$ inclination, following the LEO-600 reference
+of~\cite{tr38821}. A ground UE computes the elevation $\theta_j(t)$, azimuth
+$\phi_j(t)$ and slant range $d_j(t)$ of every satellite $j$. A satellite is usable when
+$\theta_j\ge10^\circ$. The UE's ephemeris carries an along-track error, the dominant error
+mode of propagated LEO orbits. We model it as a per-satellite time offset with 1-$\sigma$
+position error $\sigma_e=300$~m, swept from 100~m to 20~km.
+
+\subsection{Link model}
+The geometric received power is
+\begin{equation}
+P^{\mathrm{geo}}_j=\mathrm{EIRP}+G_r-\mathrm{FSPL}(d_j)-L_{\mathrm{scan}}(\theta_j)-L_{\mathrm{atm}}(\theta_j),
+\end{equation}
+with phased-array scan loss $L_{\mathrm{scan}}=-12\log_{10}\cos\alpha_j$ at off-nadir angle
+$\alpha_j$ and a clear-sky gaseous loss scaled by air mass~\cite{itup676}. The true power is
+\begin{equation}
+P_j=P^{\mathrm{geo}}_j-L_{\mathrm{NLoS}}\,\mathbb 1[\theta_j<m(\phi_j)]+S_j(t),
+\end{equation}
+where $m(\phi)$ is the UE's skyline (horizon mask) and $S_j$ is AR(1) shadowing with a 5~s
+correlation time and a standard deviation of 2~dB (LoS) or 6~dB (NLoS). SINR includes
+interference from all other visible satellites through a beam-isolation factor and a
+frequency reuse of 3. Two link budgets are evaluated (Table~\ref{tab:params}):
+\begin{itemize}
+\item \textbf{S-band handheld}, the 6G direct-to-device case and our main study. It follows
+TR~38.821 Set-1~\cite{tr38821}: 34~dBW/MHz over 30~MHz at 2~GHz, a 0~dBi antenna, a 7~dB
+noise figure and 18~dB isolation.
+\item \textbf{Ka-band VSAT-class terminal}, a sensitivity case. It uses 4~dBW/MHz over
+400~MHz at 20~GHz, 39.7~dBi gain and $G/T=15.9$~dB/K. The high-gain terminal gives 30~dB
+isolation, NLoS losses are 10~dB higher, and the zenith gaseous loss is 0.5~dB.
+\end{itemize}
+
+Three environments are evaluated:
+\begin{itemize}
+\item \emph{open}: horizon at 2--6$^\circ$, no blockage;
+\item \emph{suburban}: horizon at 6$^\circ$ with 4--7 building or tree sectors, 16--50$^\circ$ wide and 18--40$^\circ$ high, $L_{\mathrm{NLoS}}=18$~dB;
+\item \emph{urban canyon}: open along a street axis, 45--70$^\circ$ walls across it, $L_{\mathrm{NLoS}}=25$~dB.
+\end{itemize}
+UEs are static in the main study. In a separate study (Sec.~\ref{sec:moving}) the UE walks
+(1.4~m/s) or drives (13.9~m/s) along a Manhattan street grid in an urban canyon. At the end
+of each block (80--200~m walking, 150--400~m driving) it goes straight (50\%) or turns left
+or right (25\% each). The canyon's open sector follows the current street, every block has
+new wall heights, and the geometry is recomputed from the UE's position at every step.
+
+\subsection{Radio-link failure}
+The link is out of sync when SINR $<Q_{\mathrm{out}}=-7$~dB, and RLF is declared after
+$T_{310}=1$~s. An RLF is also declared when the serving satellite sets below the 10$^\circ$
+minimum elevation. A handover to a target below $Q_{\mathrm{out}}$ fails. Both events cost a
+1~s re-establishment, which is an RRC cell search that measures every visible satellite.
+
+\subsection{RRM measurement cost model}\label{sec:rrm}
+Counting measurements hides the fact that they differ in cost, so we model their energy and
+air-time explicitly, following the Rel-17/18 measurement framework:
+\begin{itemize}
+\item \textbf{Frequency layers.} Each satellite transmits its SSB on one of three frequency
+layers (its colour, $\ell_j=j\bmod 3$).
+\item \textbf{Intra-frequency neighbours} (same layer as the serving satellite) are measured
+inside an SMTC window, whose per-satellite offset can be derived from the
+ephemeris-predicted delay difference. One sample keeps the receiver on for
+$T_{\mathrm{smtc}}=2$~ms.
+\item \textbf{Inter-frequency neighbours} need a measurement gap of $\mathrm{MGL}=6$~ms,
+including two RF retunes, at most once per $\mathrm{MGRP}=40$~ms. A gap interrupts serving-link
+reception.
+\item \textbf{Measurement power} is $P_{\mathrm{meas}}=150$~mW. This maps the 100 relative units
+for SSB processing in the TR~38.840 UE power model~\cite{tr38840} to a handheld RF and
+baseband budget.
+\end{itemize}
+
+With $N_{\mathrm{intra}}$ and $N_{\mathrm{inter}}$ neighbour samples over a duration $T$, the
+measurement energy is
+\begin{equation}
+E=P_{\mathrm{meas}}\big(N_{\mathrm{intra}}T_{\mathrm{smtc}}+N_{\mathrm{inter}}\,\mathrm{MGL}\big),
+\end{equation}
+which gives $0.3$~mJ per intra-frequency sample and $0.9$~mJ per inter-frequency sample. The
+gap interruption is $N_{\mathrm{inter}}\mathrm{MGL}/T$, and the gap load is the fraction of
+gap occasions used, $N_{\mathrm{inter}}\mathrm{MGRP}/T$. A load above 100\% means the
+measurement pattern cannot be scheduled at all. Every policy monitors its serving satellite
+at each 0.5~s step, which costs the same for all policies and is excluded. All constants are
+exposed in the open-source code, and energy scales linearly with $P_{\mathrm{meas}}$ and with
+the number of samples per measurement.
+
+Because the absolute power is device-specific, we also report energy in the relative units
+of the TR~38.840 FR1 UE power model~\cite{tr38840}: SSB processing costs 100 units, light
+sleep 20 and deep sleep 1, and one exit from and return to sleep costs 100~unit$\cdot$ms
+from light sleep or 450~unit$\cdot$ms from deep sleep. A \emph{measurement occasion} is a
+0.5~s step with at least one neighbour sample. Each occasion costs one sleep exit, and each
+millisecond of receiver on-time costs 100 units minus the sleep level. Finally, we vary the
+cost $r$ of an inter-frequency sample relative to an intra-frequency one, which is
+$\mathrm{MGL}/T_{\mathrm{smtc}}=3$ above, from 1 to 10 (Sec.~\ref{sec:results}).
+
+\begin{table}[t]
+\centering
+\caption{Simulation parameters}
+\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{fitcol}
+\begin{tabular}{ll}
+\toprule
+Constellation & Walker-delta 36$\times$20, 600~km, 53$^\circ$ (720 sats) \\
+Min.\ elevation & 10$^\circ$ \\
+Ephemeris error & along-track, 1-$\sigma$ 300~m (sweep 0.1--20~km) \\
+S-band (main) & 2~GHz, 30~MHz, 34~dBW/MHz, 0~dBi, NF 7~dB \\
+Ka-band (sens.) & 20~GHz, 400~MHz, 4~dBW/MHz, 39.7~dBi, $G/T$ 15.9~dB/K \\
+Shadowing & AR(1), $\tau=5$~s, $\sigma$ 2~dB LoS / 6~dB NLoS \\
+RLF & $Q_{\mathrm{out}}=-7$~dB, $T_{310}=1$~s, 1~s re-establishment \\
+Meas.\ error & 1~dB (1-$\sigma$), L3 filter $\alpha_{L3}=0.5$ \\
+RRM cost & 3 layers; SMTC 2~ms; MGL 6~ms; MGRP 40~ms; 150~mW \\
+Time step & 0.5~s; 30~min per UE \\
+UEs & 100 per env.\ (main), 40--100 (other studies); 5 UK cities \\
+\bottomrule
+\end{tabular}
+\end{fitcol}
+\end{table}

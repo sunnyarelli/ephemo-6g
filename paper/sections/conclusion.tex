@@ -1,0 +1,30 @@
+\section{Conclusion}\label{sec:conclusion}
+Prediction alone does not decide how much a 6G NTN UE must measure. \emph{Calibrated
+prediction uncertainty} does. EPHEMO-6G measures a neighbour only when its optimistic dwell
+could beat the best pessimistic dwell, and it keeps its intervals honest with a
+distribution-free online calibration. It keeps the reliability of a fixed predictive schedule while spending 68--95\% less
+neighbour-measurement energy. Gating measurements by ephemeris service time, the closest prior
+art, is cheaper still, but its reliability has a floor; EPHEMO goes below it, with
+\svTleRedSl--\svTleRedOw\% fewer radio-link failures on real Starlink and OneWeb orbits and
+\svCityMovRedMin--\svCityMovRedMax\% fewer for UEs moving through real city streets.
+Combined with a service-time window, EPHEMO keeps that reliability at the energy of
+service-time gating, whereas computing service times from confidence bounds does not.
+
+EPHEMO cuts radio-link failures by 87\% against A3 with a standard time-to-trigger, by 93\%
+against time-triggered CHO and by 90\% against LCB-CHO. Against A3 with s-Measure, which already avoids most of plain A3's measurements, it
+still needs \smUrbanRedEnergy\% less energy in the urban canyon with \smUrbanRedRlf\% fewer
+radio-link failures. An A3 that measures every
+satellite at every step is more reliable, but at about 200 times the measurement energy and
+with frequent ping-pong. EPHEMO is as reliable as PRED-K from the moment it is switched on, and it needs \lucbUrbanRedEnergy--\lucbOpenRedEnergy\% less energy than textbook
+best-arm identification. On the independent ns-3 TR~38.811 channel models it is never less reliable than the fixed schedule. The results hold under the TR~38.840 power model, for moving pedestrians and
+vehicles on a street grid, on the dense real Starlink and OneWeb shells with measured ephemeris error,
+for a Ka-band terminal, for ephemeris errors up to 20~km and for static UEs on real London
+and Manchester streets. For UEs moving through those dense city centres, EPHEMO still
+reduces radio-link failures, but its energy saving largely disappears; a map-aided prior
+for unobserved directions is the next step. At the much lower SINR measured on today's direct-to-cell service, EPHEMO
+remains the most reliable predictive policy but uses more measurement energy than a fixed
+schedule; its energy saving needs a link margin of several dB above the handover threshold. On logged smartphone measurements in Hong Kong's
+urban canyons, the calibration held the interval miss rate near its target for every receiver. Because EPHEMO maps onto Rel-17/18 SMTC, gap and CHO
+configuration, it can be deployed as a UE implementation today. Its dwell bounds and
+calibration target are natural candidates for network-assisted 6G NTN mobility. The code
+and data are available at \repourl.

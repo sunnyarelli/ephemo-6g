@@ -1,0 +1,32 @@
+\section{Evaluation Methodology}\label{sec:setup}
+UEs are dropped uniformly within $\pm0.3^\circ$ of London, Manchester, Edinburgh, Cardiff and
+Belfast, each with its own random skyline, and simulated for 30~min in 0.5~s steps. The main study
+uses 100 UEs per environment (150 UE-hours per policy); every other study uses 40--100 fresh UEs.
+Every policy sees an identical channel and identical measurement noise for a given UE, so all
+comparisons are \emph{paired}. We report means with 95\% confidence intervals, paired mean
+differences with 95\% bootstrap intervals (5000 resamples) and Wilcoxon signed-rank $p$-values.
+Each group of studies is reproduced by its own seeded script.
+
+\textbf{Real UK city geometry.}\label{sec:citysetup} Three 2~km$\times$2~km areas use measured
+buildings and streets: the City of London and Manchester city centre (urban, 25~dB NLoS loss) and
+suburban Didsbury (18~dB). Heights come from the Environment Agency 1~m LiDAR
+composite~\cite{ealidar} and streets from OpenStreetMap~\cite{osm}; objects narrower than 3~m are
+removed, and the UE's horizon is ray-traced per 1$^\circ$ azimuth from 1.5~m above the ground out to
+450~m. Static UEs stand at random points on the street network; moving UEs walk or drive the real
+street graph, with the horizon re-traced every 2~m.
+
+\textbf{Baselines.} \textbf{A3}: measurement-based handover (3~dB offset, 1~s time-to-trigger)
+measuring every visible satellite. \textbf{CHO-T}: Rel-17/18-style time-triggered CHO, executed 10~s before the serving satellite sets, to the candidate with the longest remaining visibility.
+\textbf{LCB-CHO}: the CHO timing of Khan~\cite{iqbal2026lcb}, re-implemented from the method in its
+public repository, with an added radio fallback. \textbf{PLAN}: PreHO-style
+planning~\cite{he2026preho} with greedy longest-dwell chaining and our learned residual model,
+measuring only the planned target and one fallback. \textbf{PRED-K}: EPHEMO's predictor and residual model with a fixed top-3 measurement schedule every 5~s. \textbf{SVC-T}: the idea of the closest prior
+art~\cite{lg2024measurement}; the UE measures neighbours only while the serving satellite's
+remaining ephemeris service time is below 60~s and then measures every neighbour with at least 60~s of service time left, once every 5~s, with PRED-K's predictor, triggers and verification. \textbf{EPHEMO} uses $z=1$; \textbf{EPHEMO-A}
+adds online calibration with $\alpha=0.1$. SVC-T's thresholds were set before any run.
+
+\textbf{KPIs.} We report reliability as RLF plus handover failures per minute (RLF+HOF) and outage;
+mobility as handovers per minute, ping-pong rate (a return within 30~s) and mean serving
+SINR; cost as neighbour measurements per second (intra- and inter-frequency), measurement
+energy in mJ per minute, gap interruption, gap load and the daily battery share of a
+4000~mAh, 3.85~V handset; and calibration as the interval miss rate.

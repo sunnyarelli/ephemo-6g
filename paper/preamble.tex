@@ -1,0 +1,31 @@
+% Shared preamble of the EPHEMO-6G manuscripts (IEEE journal version and TechRxiv preprint).
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{tikz}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.3em}
+\setlist[enumerate]{nosep, leftmargin=1.6em}
+\usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
+\graphicspath{{../../figures/}{../figures/}{figures/}}
+% fitcol: shrink a table to the column width only if it is wider (IEEE Access columns are narrower)
+\newsavebox{\fitbox}
+\newenvironment{fitcol}{\begin{lrbox}{\fitbox}}{\end{lrbox}\ifdim\wd\fitbox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\fitbox}}\else\usebox{\fitbox}\fi}
+\newcommand{\repourl}{\url{https://github.com/sunnyarelli/ephemo-6g}}
+\input{../generated/macros}
+\input{../generated/macros_tle}
+\input{../generated/macros_ext}
+\input{../generated/macros_caldev}
+\input{../generated/macros_field}
+\input{../generated/macros_rc}
+\input{../generated/macros_sm}
+\input{../generated/macros_d2c}
+\input{../generated/macros_svct}
+\input{../generated/macros_obvious}
+\input{../generated/macros_ns3}

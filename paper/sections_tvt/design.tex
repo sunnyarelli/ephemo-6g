@@ -1,0 +1,198 @@
+\section{Problem Formulation}\label{sec:problem}
+
+At each orchestration epoch, the UE served by satellite $s$ knows the ephemeris-visible
+candidate set $\mathcal C$. For every $j\in\mathcal C$, the \emph{useful dwell} $D_j$ is the
+time until $j$'s SINR first drops below the handover threshold $\gamma$. A good next target
+is a candidate with near-maximal $D_j$: it minimises the number of future handovers and the
+risk of an RLF. The UE does not know $D_j$, but it can measure a subset
+$\mathcal M\subseteq\mathcal C$ at cost $c_j$ ($0.3$ or $0.9$~mJ, Sec.~\ref{sec:rrm}). The
+measurement-orchestration problem is to keep $\sum_{j\in\mathcal M}c_j$ small while still
+selecting, at the handover deadline, a target whose dwell is not dominated by an
+unmeasured candidate.
+
+This resembles best-arm identification in multi-armed
+bandits~\cite{audibert2010bai,kalyanakrishnan2012lucb}, but five properties of LEO NTN make the
+standard algorithms inapplicable as they stand. (1)~Each arm's mean follows a trajectory known from
+ephemeris, and the quantity of interest is a first-passage time; because SINR flattens near
+culmination and steepens near the horizon, a symmetric SINR interval maps to an asymmetric dwell
+interval. (2)~Blockage belongs to the look direction, so one measurement informs every satellite
+that will cross the same sky. (3)~Along-track error shifts a whole pass in time; it is a correlated
+bias, not noise that averages out. (4)~Satellites rise and set within minutes, and inter-frequency
+arms cost three times as much. (5)~Identification must finish before the serving satellite sets,
+and a wrong choice causes an RLF. EPHEMO addresses (1) with dwell bounds computed from the bounding SINR trajectories, (2) with a direction-indexed residual model, (3) by treating ephemeris error as part
+of the learned residual, and (4)--(5) with a per-epoch budget, a planning window and target
+verification. The supplementary material compares it with a direct LUCB implementation.
+
+\section{EPHEMO-6G Design}\label{sec:design}
+
+Fig.~\ref{fig:arch} shows the architecture. All components run on the UE. The only network
+inputs are standard SIB19 ephemeris and the measurement configuration.
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize, >=latex,
+  box/.style={draw, rounded corners=2pt, align=center, text width=2.45cm, minimum height=0.8cm, inner sep=2pt, fill=white},
+  net/.style={box, fill=black!8}]
+\node[net] (sib)   at (0,0)     {SIB19 ephemeris, epoch, $t$-Service};
+\node[box] (geo)   at (3.1,0)   {Ephemeris propagation $\hat\theta_j,\hat\phi_j,\hat d_j\to P^{\mathrm{geo}}_j$};
+\node[box] (pred)  at (3.1,-1.3){SINR mean $\mu_j(h)$ and std $s_j(h)$};
+\node[box] (res)   at (6.2,-1.3){Directional residual model $\bar r_c,\sigma_c$ (1944 B)};
+\node[box] (dw)    at (3.1,-2.6){Dwell interval $[D_j^-,D_j^+]$};
+\node[box] (prune) at (6.2,-2.6){Confidence-bound pruning $\to\mathcal M$};
+\node[box] (meas)  at (6.2,-3.9){L1/L3 measurement (SMTC or gap)};
+\node[box] (cal)   at (3.1,-3.9){Online calibration $z\leftarrow z+\eta(e-\alpha)$};
+\node[box] (ho)    at (0,-2.6)  {Trigger; target by $D^-$; verify $\to$ CHO / RACH-less};
+\node[net] (cfg)   at (6.2,-5.1){MeasConfig: SMTCs, gaps, $\alpha$ (6G)};
+\draw[->] (sib) -- (geo);
+\draw[->] (geo) -- (pred);
+\draw[->] (res) -- (pred);
+\draw[->] (pred) -- (dw);
+\draw[->] (dw) -- (prune);
+\draw[->] (dw) -- (ho);
+\draw[->] (prune) -- (meas);
+\draw[->] (meas.east) -- ++(0.25,0) |- node[pos=0.25, right]{residual} (res.east);
+\draw[->] (meas) -- node[above]{$e$} (cal);
+\draw[->] (cal) -- node[right]{$z$} (dw);
+\draw[->] (cfg) -- (meas);
+\end{tikzpicture}}
+\caption{EPHEMO-6G on the UE. Grey blocks are network-provided (Rel-17/18 SIB19 and
+measurement configuration, plus a 6G target miss rate $\alpha$). Measurements both drive
+decisions and refine the residual model and the calibration.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Prediction with learned uncertainty}
+The UE keeps a directional residual model over $10^\circ\times5^\circ$ look-direction bins
+$c$ (648 bins). For each measurement of satellite $j$ it forms the residual
+$r=P^{\mathrm{geo}}_j(\hat\theta_j,\hat d_j)-P^{\mathrm{meas}}_j$, clipped at zero, because the
+model stores excess loss. It then updates the bin's
+mean $\bar r_c$ and absolute dispersion $\delta_c$ by exponential moving averages
+($\eta_r=0.35$). These two statistics and an observation count $n_c$ are stored as uint8,
+1944 bytes in total. The predictive standard deviation of a bin is
+\begin{equation}
+\sigma_c=\sqrt{\max(1.25\,\delta_c,\sigma_{\min})^2+\sigma_{\mathrm{prior}}^2/(1+n_c)},
+\label{eq:sigma}
+\end{equation}
+with $\sigma_{\mathrm{prior}}=10$~dB and $\sigma_{\min}=1$~dB. For a Gaussian residual,
+$1.25\,\delta_c$ estimates the aleatoric standard deviation from the mean absolute
+deviation. The second term is epistemic: directions the UE has rarely observed stay
+uncertain. A column prior fills the \emph{mean} of unobserved bins below a blocked bin but
+leaves their uncertainty at the prior. A moving UE indexes the bins by azimuth relative to
+its direction of travel, from a compass, inertial sensors or GNSS course. A street canyon is
+aligned with the street, so what the UE has learned remains valid after it turns into the
+next street. Predictions over the horizon use the current direction of travel, because
+future turns are unknown.
+
+For horizon samples $h\in\{0,2,\dots,120\}$~s the UE predicts the SINR mean $\mu_j(h)$ of
+every ephemeris-visible satellite from $P^{\mathrm{geo}}_j-\bar r_c$, with interference from
+the other predicted powers. The predictive standard deviation is
+$s_j(h)=\sqrt{\sigma_c^2+\sigma_{\mathrm{sh}}^2}$, with $\sigma_{\mathrm{sh}}=2$~dB. With
+threshold $\gamma=-2$~dB and confidence multiplier $z$, the \emph{pessimistic} dwell is the
+first-passage time of the lower trajectory,
+\begin{equation}
+D^-_j=\min\{h:\mu_j(h)-z\,s_j(h)<\gamma\},
+\end{equation}
+and the \emph{optimistic} dwell $D^+_j$ is the same for $\mu_j+z\,s_j$.
+
+\subsection{Confidence-bound measurement pruning}
+Let $\mathcal C$ be the ephemeris-visible candidates whose current upper bound reaches
+$\gamma+1$~dB, and let $D^{*-}=\max_{j\in\mathcal C}D^-_j$ be the best guaranteed dwell. The
+measurement set is
+\begin{equation}
+\mathcal M=\operatorname{top}_B\big\{j\in\mathcal C: D^+_j>D^{*-},\; D^+_j-D^-_j\ge w_{\min}\big\},
+\label{eq:prune}
+\end{equation}
+ordered by $D^+_j$, with budget $B=3$ and $w_{\min}=10$~s. Two kinds of candidate are left
+unmeasured:
+\begin{itemize}
+\item one that cannot beat the best guaranteed candidate, even optimistically;
+\item one whose interval is already narrow, because a measurement would not change the
+decision.
+\end{itemize}
+Each measurement refines the residual model and so narrows the intervals. A satellite that
+turns out to be blocked loses its optimistic dwell and drops out. Orchestration runs every
+$T_{\mathrm{epoch}}=5$~s, but only inside a \emph{planning window}: while the serving
+satellite's pessimistic dwell is below $T_{\mathrm{plan}}=60$~s, or its filtered SINR is
+within 3~dB of $\gamma$.
+
+\noindent\textbf{Proposition 1 (safety of pruning).} Suppose each candidate's dwell interval
+is valid, i.e.\ $D_j\in[D^-_j,D^+_j]$, with probability at least $1-\delta$. Then, with
+probability at least $1-|\mathcal C|\,\delta$, no candidate excluded by the first condition
+of~\eqref{eq:prune} has a longer dwell than $j^*=\arg\max_i D^-_i$.
+
+\noindent\emph{Proof.} On the event that all intervals in $\mathcal C$ are valid, every
+excluded $j$ satisfies $D_j\le D^+_j\le D^{*-}=D^-_{j^*}\le D_{j^*}$. Because $j^*$ is
+itself chosen from the intervals, the validity of its interval cannot be assumed
+separately, so a union bound over all $|\mathcal C|$ candidates gives the probability. With up to
+about \rtVisSats{} visible satellites the bound is loose; it states the
+logic of the rule, and the empirical miss rates of Sec.~\ref{sec:results} show how
+often its premise holds in practice. $\square$
+
+\noindent Pruning is therefore safe exactly to the extent that the intervals are valid.
+That is why calibration (Sec.~\ref{sec:calib}) matters, not merely the width of the
+intervals.
+
+\subsection{Triggering and target selection}
+\begin{itemize}
+\item \textbf{Coverage trigger.} It fires when the L3-filtered serving SINR, or the expected
+serving SINR within a 6~s lead time, falls below $\gamma$. Candidates are then ranked by
+$D^-_j$. Those with $D^+_j\le D^-_{s}$, which cannot beat staying even optimistically, are
+skipped. At most $B$ are verified by measurement, and the first verified candidate is the
+target.
+\item \textbf{Quality trigger.} It switches to a candidate with an expected gain of at least
+6~dB and an expected dwell of at least 60~s, after a verification measurement.
+\end{itemize}
+Because the target's delay and Doppler are known from ephemeris, execution can use Rel-18
+RACH-less handover. Algorithm~\ref{alg:ephemo} summarises one step.
+
+\begin{algorithm}[t]
+\caption{EPHEMO-6G step $k$ (serving satellite $s$)}\label{alg:ephemo}
+\begin{algorithmic}[1]
+\State measure $s$; update residual model and L3 filter $\bar\gamma_s$
+\State predict $\mu_j,s_j$; compute $D^-_j,D^+_j$ for all ephemeris-visible $j$
+\If{$k\bmod T_{\mathrm{epoch}}=0$ \textbf{and} ($D^-_s\le T_{\mathrm{plan}}$ \textbf{or} $\bar\gamma_s<\gamma+3$)}
+  \State measure $\mathcal M$ of~\eqref{eq:prune}; check intervals; update $z$; re-predict
+\EndIf
+\If{$\bar\gamma_s<\gamma$ \textbf{or} $\min_{h\le6\,\mathrm{s}}\mu_s(h)<\gamma$}
+  \For{$j\in\mathcal C$ by decreasing $D^-_j$, skipping $D^+_j\le D^-_s$, at most $B$}
+    \State measure $j$; \textbf{if} $\mathrm{SINR}^{\mathrm{meas}}_j\ge\gamma$ \textbf{return} handover to $j$
+  \EndFor
+\Else{} quality trigger with verification
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Online calibration of the confidence level}\label{sec:calib}
+A fixed $z$ assumes the predictive deviation is equally trustworthy everywhere. EPHEMO-A
+removes that assumption. Whenever a neighbour $j$ is measured, the UE checks whether the
+measured SINR fell outside the interval $[\mu_j-zs_j,\ \mu_j+zs_j]$ predicted for it
+immediately before (a \emph{miss}, $e_t=1$), and updates
+\begin{equation}
+z_{t+1}=\operatorname{clip}\big(z_t+\eta\,(e_t-\alpha),\ z_{\min},\ z_{\max}\big),
+\label{eq:aci}
+\end{equation}
+with target miss rate $\alpha$, $\eta=0.05$ and $z\in[0.25,3]$. This is a per-UE analogue
+of adaptive conformal inference~\cite{gibbs2021aci}, acting on the interval multiplier
+rather than on a quantile level.
+
+\noindent\textbf{Proposition 2 (long-run miss rate).} If the clipping in~\eqref{eq:aci} is
+inactive over $T$ checks, then
+$\big|\tfrac1T\sum_{t=1}^{T}e_t-\alpha\big|\le(z_{\max}-z_{\min})/(\eta T)$.
+
+\noindent\emph{Proof.} Summing the unclipped updates gives
+$z_{T+1}-z_1=\eta\sum_t(e_t-\alpha)$, and both $z_1$ and $z_{T+1}$ lie in
+$[z_{\min},z_{\max}]$. $\square$
+
+\noindent The guarantee needs no distributional assumption, so it holds under the
+non-stationarity that blockage transitions create, which is exactly where a fixed $z$ fails
+(Sec.~\ref{sec:results}). It concerns the \emph{pointwise} SINR interval checked at each
+measurement, whereas Proposition~1 needs the \emph{dwell} interval to be valid. A dwell
+interval can only be wrong if the SINR trajectory leaves its band at some horizon, so the
+pointwise miss rate is a proxy, not a bound, for dwell-interval validity; we therefore report
+the calibrated pointwise miss rate and the resulting RLF separately. In a 6G system the network could configure $\alpha$ per UE or per
+area to trade reliability against measurement energy.
+
+\noindent\textbf{Complexity.} One prediction needs about \rtLinkEvals{} link-budget
+evaluations (61 horizon samples for about \rtVisSats{} visible satellites) per 0.5~s step. Pruning and calibration
+add a few comparisons per candidate. The model needs 1944 bytes and no prior training.

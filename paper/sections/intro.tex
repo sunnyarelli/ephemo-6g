@@ -1,0 +1,82 @@
+\section{Introduction}\label{sec:intro}
+\IEEEPARstart{I}{MT-2030} (6G) targets ubiquitous connectivity~\cite{itu2160}, and
+integrated satellite--terrestrial access is one of its defining
+capabilities~\cite{giordani2021ntn,kodheli2021survey,lin2021path6g}. 3GPP NR-NTN (Rel-17/18)
+already serves handheld UEs through LEO satellites. It broadcasts ephemeris,
+supports conditional handover (CHO) with time- and location-based conditions, and adapts
+measurement timing to satellite delays~\cite{lin2021space,tr38821,ts38331,ts38300}. 6G NTN
+is expected to build on these tools. A 600~km LEO satellite moves at about 7.6~km/s and is
+visible for only a few minutes, so mobility in 6G NTN is continuous rather than occasional.
+
+\subsection{The measurement problem}
+With about 20 satellites in view, a UE that follows terrestrial practice and measures every
+neighbour spends most of its mobility budget on measurements. Each measurement of a
+neighbour on another frequency layer needs a measurement gap. During the gap the UE retunes
+and the serving link is interrupted~\cite{ts38133}. Measurement-based handover (event A3)
+is reliable, but the small centre-to-edge signal difference in NTN causes frequent
+ping-pong~\cite{juan2022handover}.
+
+Ephemeris-based prediction can remove most measurements:
+\begin{itemize}
+\item targets and times can be planned in advance~\cite{he2026preho};
+\item CHO timing can be made robust with a confidence bound~\cite{iqbal2026lcb};
+\item local blockage can be learned or mapped~\cite{corici2026skyline,motorola2025obstruction}.
+\end{itemize}
+But prediction errs exactly where it matters: in street canyons, behind buildings and for
+directions the UE has not yet observed. A fixed measurement schedule spends measurements
+on candidates whose outcome is already certain. Pure point prediction measures too little
+where prediction is unreliable. The question that determines measurement cost is
+\emph{which neighbours a predictive UE still needs to measure}. It has not been answered
+with the quantity best suited to it: the UE's own calibrated prediction uncertainty.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item \textbf{Formulation.} We cast neighbour selection in 6G NTN as deadline-constrained
+best-candidate identification. We explain why deterministic motion, direction-correlated
+blockage and structured ephemeris error make standard bandit algorithms inapplicable as
+they stand (Sec.~\ref{sec:problem}), and confirm this against a direct LUCB implementation.
+\item \textbf{EPHEMO-6G.} The UE learns dwell-time confidence intervals from its own
+residuals in a 1.9~kB directional model. It measures a neighbour only when the
+neighbour's optimistic dwell exceeds the best pessimistic dwell, a pruning rule that is
+provably safe whenever the intervals are valid. It also ranks handover targets by verified
+pessimistic dwell (Sec.~\ref{sec:design}).
+\item \textbf{Online calibration.} An adaptive-conformal update of the confidence level
+gives a distribution-free bound on the long-run interval miss rate. The bound holds under
+the non-stationarity that blockage creates (Sec.~\ref{sec:calib}).
+\item \textbf{Standards mapping.} We map EPHEMO onto Rel-17/18 RRC (multiple SMTCs,
+measurement gaps, CHO with T1/D1) and propose 6G signalling for network-assisted
+orchestration: UE-reported dwell bounds and a network-set calibration target
+(Sec.~\ref{sec:rrc}).
+\item \textbf{Evaluation.}
+\begin{itemize}
+\item an RRM energy model of SMTC windows and gaps in mJ, with gap load, cross-checked
+against the TR~38.840 UE power model;
+\item seven policies, including re-implementations of the two closest prior
+schemes~\cite{iqbal2026lcb,he2026preho};
+\item 300 UEs and 150 UE-hours per policy, with paired statistics;
+\item a Ka-band sensitivity case, ablations, a Pareto study against 16 fixed schedules, and
+an ephemeris-error sweep up to 20~km;
+\item validation on real Starlink and OneWeb orbits (SGP4) with measured public-TLE
+ephemeris error;
+\item moving pedestrians and vehicles on a street grid, with learning referenced to the
+direction of travel and with heading errors;
+\item learning from power-on, a comparison with A3 at every offset and time-to-trigger, and
+A3 with s-Measure;
+\item real UK streets and buildings from public LiDAR and OpenStreetMap data, for static
+and moving UEs, including the case where EPHEMO's energy gain largely disappears;
+\item a field check of the learning, calibration and pruning components on public smartphone
+logs from Hong Kong's urban canyons;
+\item a comparison in every urban study with service-time gating, the closest prior art, which
+is cheaper but whose reliability has a floor that EPHEMO goes below; adding uncertainty to
+service-time gating directly makes it worse, while EPHEMO with a service-time window reaches
+EPHEMO's reliability at the energy of service-time gating;
+\item a link budget calibrated to the SINR measured on a deployed direct-to-cell service,
+where EPHEMO's energy advantage reverses and its limits become visible;
+\item a check with an independent channel model, the ns-3 implementation of 3GPP
+TR~38.811~\cite{sandri2023ns3ntn}, whose blockage has no directional structure to learn;
+\item a direct comparison with textbook best-arm identification (LUCB), a
+parameter-sensitivity study and measured run time.
+\end{itemize}
+Everything is reproducible from open code (Secs.~\ref{sec:setup}--\ref{sec:results}).
+\end{enumerate}
+

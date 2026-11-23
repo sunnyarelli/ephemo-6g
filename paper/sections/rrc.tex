@@ -1,0 +1,64 @@
+\section{Mapping to 3GPP RRC and 6G Signalling}\label{sec:rrc}
+
+EPHEMO can be deployed in two modes. Table~\ref{tab:rrc} maps each function onto the
+Rel-17/18 framework and lists what a 6G specification would add.
+
+\subsection{Mode 1: UE implementation within Rel-17/18}
+The network configures a measurement object per frequency layer:
+\begin{itemize}
+\item the SMTC, plus additional SMTCs whose offsets track the satellites' delay differences
+(Sec.~\ref{sec:related});
+\item a measurement-gap pattern for the other layers;
+\item CHO candidates with a time (T1) or location (D1) condition, combined with an A4
+quality condition.
+\end{itemize}
+EPHEMO then decides inside the UE which configured neighbours it actually samples in each
+SMTC occasion or gap, and leaves the gap unused when $\mathcal M$ contains no inter-frequency
+satellite. Whether skipping neighbour samples complies with the measurement requirements of
+TS~38.133~\cite{ts38133} depends on the configured reporting and on the relaxation criteria
+in force. The RRM relaxation framework for low-mobility and good-coverage UEs is the
+natural place to define such a criterion.
+
+The ephemeris-predicted delay of each satellite also fixes its SSB arrival time. The
+residual one-way delay error we observe has a median of about 0.1~$\mu$s and stays below
+1.3~$\mu$s for 99\% of handovers (Sec.~\ref{sec:results}), three orders of magnitude below
+the 1~ms SMTC granularity. A UE can therefore align SMTC
+windows per satellite from ephemeris, and shorten them, without loss.
+
+\subsection{Mode 2: 6G network-assisted orchestration}
+The UE reports, in UE assistance information, compact dwell bounds $(D^-_j,D^+_j)$ for its
+top candidates. The network then:
+\begin{itemize}
+\item restricts the measurement object's cell list and its SMTC configurations to
+$\mathcal M$;
+\item activates gaps only when an inter-frequency candidate is in $\mathcal M$;
+\item prepares CHO only for candidates whose optimistic dwell exceeds the serving
+satellite's pessimistic dwell;
+\item sets the calibration target $\alpha$, which makes the reported bounds mean the same
+thing for every UE and environment;
+\item aggregates residual statistics per area into priors that new UEs can download, so
+that they start with narrower intervals.
+\end{itemize}
+This turns uncertainty into a negotiated quantity between UE and network, in line with the
+network-assisted, learning-based direction of the 6G air interface.
+
+\begin{table}[t]
+\centering
+\caption{EPHEMO functions vs.\ Rel-17/18 mechanisms and 6G additions}
+\label{tab:rrc}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{p{0.24\columnwidth}p{0.36\columnwidth}p{0.32\columnwidth}}
+\toprule
+EPHEMO function & Rel-17/18 mechanism & 6G addition \\
+\midrule
+Geometry, delay, Doppler & SIB19 \texttt{ntn-Config}, neighbour NTN config list, epoch & -- \\
+When to orchestrate & $t$-Service; time/location-based measurement start & Uncertainty-driven window ($D^-_s$) \\
+Which neighbours ($\mathcal M$) & Measurement object cell list; UE implementation & UE reports $(D^-,D^+)$; per-UE cell list \\
+SSB timing per satellite & Multiple SMTCs per measurement object & Ephemeris-aligned short SMTC \\
+Inter-frequency cost & \texttt{MeasGapConfig} (MGL, MGRP) & Gaps only when $\mathcal M$ needs them \\
+Target and execution & CHO T1/D1 + A4; RACH-less HO & Candidates by $D^-$; prune by $D^+$ \\
+Calibration & -- & Network-set target $\alpha$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,5 @@
+.git
+**/__pycache__
+paper/*/main.pdf
+data/city/*/
+out/

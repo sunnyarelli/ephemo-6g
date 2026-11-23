@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[plots,stats,tle]"
+      - run: python -m unittest discover -s tests -t . -v
+      - run: pip install pillow
+      - run: python scripts/run_experiments.py --quick --workers 2
+      - run: python scripts/run_extensions.py --quick --no-city --workers 2
+      - run: python scripts/explore_calibration.py --quick --workers 2
+      - run: python scripts/make_tables.py

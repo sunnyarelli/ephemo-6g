@@ -1,0 +1,141 @@
+\section{Results}\label{sec:results}
+
+\input{../generated/tab_main}
+
+\subsection{Main study}
+Table~\ref{tab:main} summarises the main study. In \textbf{open sky and suburban} environments EPHEMO's narrow intervals prune almost every neighbour measurement: it spends \resOpenEphemoEnergy~mJ/min in open sky against \resOpenPredkEnergy{} for
+PRED-K, 95\% less, at the same handover rate and mean SINR. The time- and plan-driven schemes spend
+even less in open sky but keep the UE on low satellites (mean SINR 5.4--7.6~dB), and in the suburban
+environment they fail: CHO-T reaches \resSubChotRlf, LCB-CHO \resSubLcbRlf{} and PLAN \resSubPlanRlf{} RLF/min, while EPHEMO and PRED-K have none.
+
+In the \textbf{urban canyon} EPHEMO matches PRED-K's reliability (\resUrbanEphemoRlf{} vs.\
+\resUrbanPredkRlf{} RLF/min; paired difference $+0.005$/min, 95\% CI $[-0.008,+0.016]$, $p=0.11$)
+with 68\% less measurement energy (\resUrbanEphemoEnergy{} vs.\ \resUrbanPredkEnergy{} mJ/min).
+Against A3 with a 1~s time-to-trigger it has 87\% fewer RLFs and 99.6\% less measurement energy,
+against CHO-T 93\% fewer RLFs, and against LCB-CHO 90\% fewer RLFs and 80\% less energy (all
+$p<10^{-13}$). PLAN is the cheapest scheme but has 2.2 times EPHEMO's RLF rate. EPHEMO-A, with its
+calibrated and wider intervals, lowers RLF to \resUrbanEphemoaRlf/min at twice EPHEMO's energy,
+still 37\% below PRED-K. A3 measures about 26 inter-frequency neighbours per second, which needs
+\resUrbanAthreeGapLoad\% of the gap occasions and cannot be scheduled; EPHEMO uses under 0.5\% of
+them. The absolute energy at stake against the predictive baselines is small for a handset
+(\resUrbanEphemoBattery\% vs.\ \resUrbanPredkBattery\% of the battery per day); the practical gains are
+\emUrbanRedOcc\% fewer receiver wake-ups, which matter under DRX and for IoT devices, and less
+serving-link time lost to gaps. The urban saving stays at
+\emUrbanRedRatioOne--\emUrbanRedRatioTen\% for inter/intra cost ratios from 1 to 10 and at
+\emUrbanRedLight\% and \emUrbanRedDeep\% in the TR~38.840 relative units with light- and deep-sleep
+exits.
+
+\textbf{Further checks} (supplementary material). A textbook LUCB best-arm identification scheme using the same predictor needs \lucbOpenEnergyFactor{} times EPHEMO's energy in open sky and suburban areas, and
+EPHEMO uses \lucbUrbanRedEnergy\% less energy in the urban canyon at equal reliability: the gain comes
+from the dwell intervals and the pruning rule, not from bandit sampling. Removing pruning roughly
+doubles the energy without changing RLF, and removing the uncertainty ($z=0$) raises RLF by 56\%.
+An EPHEMO setting dominates \parPredkDom{} of the \parPredkPts{} fixed PRED-K schedules. From power-on, with an empty model, EPHEMO is as reliable as PRED-K ($p\ge\csPMin$) and already uses
+\csTwoSave\% less energy over the first 2~min. Against A3 with s-Measure, which already avoids most of
+plain A3's measurements, EPHEMO uses \smUrbanRedEnergy\% less energy in the urban canyon with
+\smUrbanRedRlf\% fewer RLFs. An A3 that triggers within one 0.5~s step is more reliable than EPHEMO,
+but at \aThreeEnergyFactor{} times its energy and with a gap pattern that cannot be scheduled. With
+$z=1$ the intervals miss 30\% of measurements in the urban canyon; EPHEMO-A brings this to 12\% for a
+10\% target. Over ephemeris errors from 100~m to 20~km, EPHEMO's RLF grows only from 0.064 to
+0.108/min, and a Ka-band terminal gives the same conclusions.
+
+\subsection{Real constellations}\label{sec:tle}
+We replace the Walker geometry and the synthetic ephemeris error with operational satellites,
+propagated by SGP4~\cite{vallado2006sgp4} from a CelesTrak snapshot of 20~Oct.~2026~\cite{celestrak,spacetrack}:
+Starlink at \tleSlLowAlt~km, the Starlink 53$^\circ$ shell at \tleSlMidAlt~km and OneWeb at
+\tleOwAlt~km. The true orbit follows the operator-derived supplemental elements, while the UE predicts
+with public TLEs at their real age, so the ephemeris error is \emph{measured}; it is 99.2--99.8\%
+along-track, as our model assumes. On both dense shells (Table~\ref{tab:tle}) EPHEMO's reliability
+does not differ significantly from PRED-K's ($p=\tleSlMidTleUrbanPairedRlfPredkP$ and
+$\tleOwTleUrbanPairedRlfPredkP$), with \tleSlMidTleUrbanRedEnergyPredk\% and
+\tleOwTleUrbanRedEnergyPredk\% less energy and \tleSlMidTleUrbanRedRlfAthree\% and
+\tleOwTleUrbanRedRlfAthree\% fewer RLFs than A3. The sparse 360~km shell is coverage-limited in the
+urban canyon (5.4--5.9~RLF/min for every policy), which no measurement policy can fix.
+
+\begin{table}[t]
+\centering
+\caption{Real constellations (SGP4), urban canyon, \tleUes{} UEs, 30~min each.
+Eph.\ error: synthetic (300~m) or measured (public TLE). Vis.: mean satellites in view.}
+\label{tab:tle}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{fitcol}
+\input{../generated/tab_tle}
+\end{fitcol}
+\end{table}
+
+\subsection{Moving UEs and real UK streets}\label{sec:city}\label{sec:moving}
+\textbf{Street grid.} For UEs that walk or drive a synthetic street grid, EPHEMO indexes its residual
+bins by azimuth relative to the direction of travel. It then uses \movPedRedEnergyPredk\%
+(pedestrians) and \movVehRedEnergyPredk\% (vehicles) less energy than PRED-K with significantly fewer
+RLFs; with north-fixed bins its RLF is \movPedWorldRlfFactor{} and \movVehWorldRlfFactor{} times
+higher. With a heading error of 10$^\circ$, EPHEMO loses some reliability and energy but stays ahead of PRED-K; at 20$^\circ$, learning relative to the direction of travel no longer helps pedestrians, so a heading estimate within about 10$^\circ$ is required.
+
+\textbf{Real streets.} Table~\ref{tab:city} replaces the synthetic skylines with LiDAR buildings and
+real streets. For static UEs the main result holds: EPHEMO uses \cityLonRedEnergyPredk\%,
+\cityManRedEnergyPredk\% and \cityDidRedEnergyPredk\% less energy than PRED-K in the three areas, and
+its RLF rate does not differ significantly. For UEs moving through the two city centres, building
+edges pass every few metres and every policy suffers 1.0--3.9 RLFs per minute. EPHEMO has
+\cityLonPedRedRlfPredk--\cityLonVehRedRlfPredk\% fewer RLFs than PRED-K ($p<0.001$), but its intervals
+stay wide, so its energy saving largely disappears and it hands over 1.4--2.2 times as often. Its
+energy advantage therefore holds for static UEs on real geometry and for moving UEs on regular
+layouts, but not for UEs moving through dense city centres.
+
+\input{../generated/tab_city}
+
+\subsection{Field check and link margin}\label{sec:field}\label{sec:d2c}
+\textbf{Field check.} No public data set has a handheld's per-satellite LEO measurements, so we check
+the learning components on the public UrbanNav logs~\cite{urbannav}: two smartphones and a u-blox
+receiver recorded the C/N0 of every navigation satellite in view in Hong Kong's urban canyons. Treating every satellite in view as usable, as ephemeris alone does, is wrong for \fldWrongEphMin--\fldWrongEphMax\% of the decisions. With $z=1$ the learned
+intervals miss \fldMissFixedMin--\fldMissFixedMax\% of the measurements; online calibration holds the
+miss rate at \fldMissTenMin--\fldMissTenMax\% for a 10\% target, for every receiver.
+
+\textbf{Link margin.} Crowdsourced measurements of the first deployed direct-to-cell service show a
+median SINR of about 0~dB~\cite{garcia2026d2c}, about 12~dB below the median of our main link budget, and measurements of Starlink's scheduling confirm that blockage is a property of the look direction~\cite{tanveer2023starlink}.
+With the EIRP set on development seeds so that the median serving SINR is 0~dB, EPHEMO remains the
+most reliable predictive policy (\dcOpenRedRlfPredk\% fewer RLFs than PRED-K in open sky,
+\dcUrbanRedRlfPredkPct\% in the urban canyon), but its energy advantage reverses
+(\dcOpenEnergyEphemo{} vs.\ \dcOpenEnergyPredk~mJ/min in open sky) and it hands over
+\dcOpenHoEphemo{} times per minute, because every pessimistic dwell is zero. An option with an
+upper-bound trigger and a 3~dB handover hysteresis, EPHEMO-H, cuts handovers to \dcOpenHoH{} per
+minute at unchanged reliability. EPHEMO's energy saving therefore needs a link margin of several dB
+above the handover threshold.
+
+\subsection{Against service-time gating, the closest prior art}\label{sec:svct}
+Gating neighbour measurements by ephemeris service time~\cite{lg2024measurement} removes most
+measurements without learning, so it is the baseline EPHEMO must beat. In the synthetic urban canyon
+SVC-T is as reliable as default EPHEMO (\svUrbanRlf{} RLF/min, $p=\svUrbanEphemoP$) at
+\svUrbanEnergy{} instead of 7.0~mJ/min, and in open sky and suburban areas it needs
+\svEasyEnergySavMin--\svEasyEnergySavMax\% less energy. Its reliability, however, has a floor: for
+service-time thresholds from 30 to 120~s it stays at \svSweepRlfMin--\svSweepRlfMax{} RLF/min,
+because measuring earlier does not tell it which satellites are blocked. EPHEMO goes below that floor
+where prediction errs (Table~\ref{tab:svct}): \svTleRedSl\% and \svTleRedOw\% fewer RLFs on the real
+Starlink and OneWeb shells ($p=\svTlePSl$, $\svTlePOw$), \svCityMovRedMin--\svCityMovRedMax\% fewer for
+UEs moving through London and Manchester ($p<0.001$), and, calibrated, \svUrbanRedRlfA\% fewer in the
+synthetic canyon.
+
+\input{../generated/tab_svct}
+
+Adding uncertainty to service-time gating the obvious way does not reproduce this. Computing SVC-T's service times from the learned pessimistic or optimistic dwell (SVC-U) gives \obvPessUrbanX{} and \obvOptUrbanX{} times SVC-T's RLF rate in the synthetic canyon at more than three times its energy, and neither variant is significantly more reliable than SVC-T in any study (supplementary
+material). What makes EPHEMO work is the comparison of each optimistic dwell with the best pessimistic
+dwell. The two rules are, however, complementary: service time says \emph{when} measuring can wait,
+and EPHEMO's pruning says \emph{which} neighbours to measure. EPHEMO-S opens EPHEMO's planning window
+from the serving satellite's ephemeris service time and skips neighbours with less than 60~s left. It
+is never less reliable than SVC-T, its energy is within \hyEnergyVsSvMin\% to \hyEnergyVsSvMax\% of SVC-T's, and it has \hyCityRedMin--\hyCityRedMax\% fewer RLFs for UEs moving through the two cities
+($p$\hyCityPMax) and \hyOwRed\% fewer on OneWeb; it is as reliable as EPHEMO in all but one of
+\obvRows{} studies.
+
+\subsection{An independent channel: the ns-3 TR~38.811 models}\label{sec:ns3}
+Finally, Table~\ref{tab:ns3} replaces our channel and blockage model with the ns-3 implementation of
+the 3GPP TR~38.811 NTN channel~\cite{tr38811,sandri2023ns3ntn} at default settings, keeping the constellation, energy model and policies, with 40 fresh UEs per scenario. In these models each satellite's LoS state is drawn from an elevation-dependent probability, and its shadow fading is redrawn every step, so
+blockage has no directional structure to learn. EPHEMO is never less reliable than PRED-K. In rural
+and suburban scenarios it has at most \nsOpenRlfEphemoMax{} RLF/min against at least
+\nsOpenRlfPredkMin{} ($p$\nsOpenPMax), at \nsOpenEnergyPctMin--\nsOpenEnergyPctMax\% of PRED-K's
+energy. In urban scenarios it is as reliable or more reliable (\nsDenseRedRlf\% fewer RLFs in dense urban,
+$p=\nsDenseP$) but uses \nsUrbEnergyXMin--\nsUrbEnergyXMax{} times PRED-K's energy and hands over more often;
+EPHEMO-H reduces handovers below PRED-K's and has \nsUrbRedRlfHMin--\nsUrbRedRlfHMax\% fewer RLFs, at
+\nsUrbEnergyHXMin--\nsUrbEnergyHXMax{} times the energy. When the LoS state is redrawn every 10~s,
+EPHEMO has \nsUpdRedRlf\% fewer RLFs than PRED-K at \nsUpdEnergyPct\% of its energy. The reliability
+result therefore does not depend on our channel model; the urban energy saving needs blockage with
+directional structure, which real geometry has and the statistical model does not.
+
+\input{../generated/tab_ns3}

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ephemo6g"
+version = "0.6.0"
+description = "EPHEMO-6G: uncertainty-driven measurement orchestration for predictive handover in 6G LEO non-terrestrial networks"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Sunny Arelli", email = "sunnyarelli@gmail.com" }]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22"]
+keywords = ["6G", "NTN", "LEO", "satellite", "handover", "conditional handover", "3GPP", "mobility", "embedded"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Topic :: Scientific/Engineering",
+  "Topic :: System :: Networking",
+]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.5"]
+stats = ["scipy>=1.7"]
+city = ["pillow>=9"]
+tle = ["sgp4>=2.20"]
+
+[tool.setuptools]
+packages = ["ephemo6g"]

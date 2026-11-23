@@ -1,0 +1,64 @@
+\section{System Model}\label{sec:system}
+\textbf{Constellation and link.} We consider a Walker-delta constellation~\cite{walker1984} of
+36~planes $\times$ 20 satellites at 600~km altitude and 53$^\circ$ inclination, following the LEO-600 reference
+of~\cite{tr38821}. A satellite is usable above 10$^\circ$ elevation. The UE's ephemeris carries an
+along-track error, the dominant error of propagated LEO orbits, modelled as a per-satellite time
+offset with 1-$\sigma$ position error $\sigma_e=300$~m. The geometric received power is
+\begin{equation}
+P^{\mathrm{geo}}_j=\mathrm{EIRP}+G_r-\mathrm{FSPL}(d_j)-L_{\mathrm{scan}}(\theta_j)-L_{\mathrm{atm}}(\theta_j),
+\end{equation}
+with phased-array scan loss $L_{\mathrm{scan}}=-12\log_{10}\cos\alpha_j$ at off-nadir angle
+$\alpha_j$ and gaseous loss~\cite{itup676}. The true power is
+\begin{equation}
+P_j=P^{\mathrm{geo}}_j-L_{\mathrm{NLoS}}\,\mathbb 1[\theta_j<m(\phi_j)]+S_j(t),
+\end{equation}
+where $m(\phi)$ is the UE's skyline and $S_j$ is AR(1) shadowing (5~s correlation time, 2~dB LoS,
+6~dB NLoS). SINR includes interference from all other visible satellites through an 18~dB beam-isolation factor, with a frequency reuse of 3. The link follows TR~38.821 Set-1 for an S-band
+handheld (Table~\ref{tab:params}); a Ka-band terminal is in the supplementary material. Three
+environments are evaluated: \emph{open} (horizon 2--6$^\circ$), \emph{suburban} (4--7 building or
+tree sectors, 18--40$^\circ$ high, $L_{\mathrm{NLoS}}=18$~dB) and \emph{urban canyon} (open along a
+street axis, 45--70$^\circ$ walls across it, $L_{\mathrm{NLoS}}=25$~dB). Sec.~\ref{sec:results}
+replaces these synthetic skylines with real LiDAR geometry and the whole channel with the ns-3
+TR~38.811 models.
+
+\textbf{Radio-link failure.} The link is out of sync when SINR $<Q_{\mathrm{out}}=-7$~dB, and RLF is
+declared after $T_{310}=1$~s or when the serving satellite sets. A handover to a target below
+$Q_{\mathrm{out}}$ fails. Both events cost a 1~s re-establishment that measures every visible satellite.
+
+\textbf{RRM measurement cost.}\label{sec:rrm} Each satellite transmits its SSB on one of three
+frequency layers. Intra-frequency neighbours are measured inside an SMTC window, and one sample keeps the receiver on for $T_{\mathrm{smtc}}=2$~ms. Inter-frequency neighbours need a gap of $\mathrm{MGL}=6$~ms, including two retunes, at most once per $\mathrm{MGRP}=40$~ms; a gap interrupts serving-link reception. With measurement power $P_{\mathrm{meas}}=150$~mW, which maps the
+100 relative units for SSB processing of the TR~38.840 UE power model~\cite{tr38840} to a handset,
+and $N_{\mathrm{intra}}$ and $N_{\mathrm{inter}}$ neighbour samples, the measurement energy is
+\begin{equation}
+E=P_{\mathrm{meas}}\big(N_{\mathrm{intra}}T_{\mathrm{smtc}}+N_{\mathrm{inter}}\,\mathrm{MGL}\big),
+\end{equation}
+that is, 0.3~mJ per intra- and 0.9~mJ per inter-frequency sample. The gap load is
+$N_{\mathrm{inter}}\mathrm{MGRP}/T$; above 100\% the pattern cannot be scheduled. Serving-satellite
+monitoring costs the same for every policy and is excluded. The supplementary material repeats the
+energy results in the relative units of TR~38.840, with sleep-exit costs, and for inter/intra cost
+ratios from 1 to 10.
+
+\begin{table}[t]
+\centering
+\caption{Simulation parameters}
+\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{fitcol}
+\begin{tabular}{ll}
+\toprule
+Constellation & Walker-delta 36$\times$20, 600~km, 53$^\circ$ (720 sats) \\
+Min.\ elevation & 10$^\circ$ \\
+Ephemeris error & along-track, 1-$\sigma$ 300~m (sweep 0.1--20~km) \\
+S-band (main) & 2~GHz, 30~MHz, 34~dBW/MHz, 0~dBi, NF 7~dB \\
+Ka-band (sens.) & 20~GHz, 400~MHz, 4~dBW/MHz, 39.7~dBi, $G/T$ 15.9~dB/K \\
+Shadowing & AR(1), $\tau=5$~s, $\sigma$ 2~dB LoS / 6~dB NLoS \\
+RLF & $Q_{\mathrm{out}}=-7$~dB, $T_{310}=1$~s, 1~s re-establishment \\
+Meas.\ error & 1~dB (1-$\sigma$), L3 filter $\alpha_{L3}=0.5$ \\
+RRM cost & 3 layers; SMTC 2~ms; MGL 6~ms; MGRP 40~ms; 150~mW \\
+Time step & 0.5~s; 30~min per UE \\
+UEs & 100 per env.\ (main), 40--100 (other studies); 5 UK cities \\
+\bottomrule
+\end{tabular}
+\end{fitcol}
+\end{table}

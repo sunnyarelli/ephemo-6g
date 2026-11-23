@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use EPHEMO-6G in your research, please cite it as below."
+title: "EPHEMO-6G: Uncertainty-Driven Measurement Orchestration for Predictive Handover in 6G LEO Non-Terrestrial Networks"
+authors:
+  - family-names: Arelli
+    given-names: Sunny
+    orcid: "https://orcid.org/0009-0005-2144-6065"
+version: 0.6.0
+date-released: 2026-11-19
+license: Apache-2.0
+keywords:
+  - 6G
+  - non-terrestrial networks
+  - LEO satellite
+  - conditional handover
+  - mobility management
+  - RRM measurements

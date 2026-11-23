@@ -1,0 +1,44 @@
+{
+ "london_city": {
+  "bng_box": [
+   531704,
+   180117,
+   533704,
+   182117
+  ],
+  "sha256": {
+   "dsm.tif": "17eaec42ebec9ce94439d91a7081d7bd67868f4e6c32fb6e1baac2b0f27ed723",
+   "dtm.tif": "63369e2d8c5717a282e77a41cf4f54f7e3ee87fc34e8bd12195852d530701939",
+   "streets.json": "6ff38d5fc1328141d52e1e7a758c67db210add0da4aaa4fc61d9978d103b45f1"
+  },
+  "fetched": "2026-10-22"
+ },
+ "manchester": {
+  "bng_box": [
+   383343,
+   397257,
+   385343,
+   399257
+  ],
+  "sha256": {
+   "dsm.tif": "fd1e414e8961de497d95e9e9c8bcff7a9f788e17e3f38a200fcbb5682f2aa4e4",
+   "dtm.tif": "d4bbd39d0b90291ff43648c96955b8db0ebdf2b1feeb3360a79c4be4a330a0a6",
+   "streets.json": "deeb8d0f0545b4b9c669e8c453cc306babebe21ca2fde1bd7f4cbb27262c216e"
+  },
+  "fetched": "2026-10-22"
+ },
+ "didsbury": {
+  "bng_box": [
+   383744,
+   390124,
+   385744,
+   392124
+  ],
+  "sha256": {
+   "dsm.tif": "e0bc8875800d2c2ec9bf68c41c076da8d4d268cf5a99fc8d6aa237f9de4c04a7",
+   "dtm.tif": "80a454d2220b72c3147f6e8c18ba91320f4998cacff86e11cc736a1d66b5d140",
+   "streets.json": "94c347b47eb2c963f2339a2f173e4b58858ff2a6fa57aa3d38b8d2feaf095bc2"
+  },
+  "fetched": "2026-10-22"
+ }
+}

@@ -1,0 +1,97 @@
+\section{Background and Related Work}\label{sec:related}
+
+\subsection{NR-NTN mobility and RRM measurements (Rel-17/18)}
+Rel-17 NR-NTN broadcasts the serving and neighbour satellites' ephemeris and its epoch in
+SIB19, together with a cell-stop time ($t$-Service) and a list of neighbour NTN
+configurations~\cite{ts38331,ts38300,lin2021space}. Conditional handover (CHO) was extended
+with a time-based trigger (event T1) and a location-based trigger (event D1), which can be
+combined with the measurement-based events A3/A4~\cite{ts38300}. In idle mode, the start
+of neighbour measurements can be tied to the remaining service time or to the UE's
+distance from a reference location. For connected-mode measurements, the propagation-delay
+difference between satellites means that SSBs of neighbours on the same frequency arrive at
+different times. RAN2 therefore allowed several SSB measurement timing configurations
+(SMTCs) per measurement object, each with its own offset and list of
+cells~\cite{r2smtc2022}. Inter-frequency neighbours additionally need measurement gaps,
+configured by gap length (MGL) and repetition period (MGRP)~\cite{ts38331,ts38133}. Rel-18
+added further NTN mobility enhancements, including RACH-less handover and satellite
+switching. None of these tools tells the UE \emph{which} of the many visible neighbours are
+worth measuring; that is left to network configuration or UE implementation.
+
+\subsection{Predictive and uncertainty-aware NTN handover}
+Because LEO motion is deterministic, handover targets and times can be planned in
+advance. PreHO formulates handover planning as an optimisation problem and solves it with alternating
+optimisation and dynamic programming~\cite{he2026preho}, and surveys of LEO handover
+highlight the measurement and signalling burden of terrestrial procedures in
+NTN~\cite{juan2022handover}. Khan~\cite{iqbal2026lcb} makes the CHO \emph{timing} robust by
+triggering on a lower confidence bound of the remaining usable link time, with the
+uncertainty \emph{assumed} by propagating fixed elevation, margin, measurement and delay
+errors through the local SINR slope. Learning-based protocols such as DHO train a deep
+reinforcement-learning policy on the deterministic orbital pattern so that the UE can skip the
+measurement report~\cite{lee2023dho}; they choose targets but do not use calibrated
+uncertainty to decide which neighbours still need to be measured. Local blockage, which ephemeris cannot see, has been
+handled with stored terrain or obstruction maps~\cite{motorola2025obstruction} and with a
+learned line-of-sight skyline~\cite{corici2026skyline}, similar to GNSS shadow
+matching~\cite{groves2011shadow}.
+
+\subsection{Reducing measurement overhead}
+Terrestrial NR already relaxes neighbour measurements. A connected UE may skip them while the
+serving cell's quality exceeds a configured threshold (s-Measure)~\cite{ts38331}, and since
+Rel-16 an idle UE may relax them when it is stationary or not at the cell
+edge~\cite{ts38304}. Such signal-level criteria work poorly in NTN, where the received power
+differs little between cell centre and edge~\cite{juan2022handover}. Rel-17 therefore lets the
+start of idle-mode measurements depend on time and location instead~\cite{ts38304}, and a
+Samsung patent skips neighbour searches before a broadcast time instance or within a distance
+of a reference point~\cite{samsung2024search}. A Qualcomm patent uses the UE's location and the
+neighbours' ephemeris to predict the SSB timing and frequency offsets and so decide whether a
+measurement gap is needed~\cite{qualcomm2024gap}. These schemes decide \emph{when} to measure,
+or \emph{how}. None decides \emph{which} of the visible neighbours to measure from the
+uncertainty of their prediction. An LG patent skips neighbour measurements while the serving cell's remaining service time
+exceeds a threshold, or for neighbours whose expected service time is
+short~\cite{lg2024measurement}. Rel-19 studies learning-based prediction of RRM measurements and
+events, partly to reduce measurement overhead~\cite{lin2023rel19}. In terrestrial networks,
+cascading bandits have been used to learn neighbour cell lists~\cite{wang2020cascading}.
+Best-arm and best-subset identification in multi-armed
+bandits~\cite{audibert2010bai,kalyanakrishnan2012lucb,lattimore2020bandit}, and conformal
+calibration of predictive intervals~\cite{angelopoulos2021conformal,gibbs2021aci}, are
+the two learning ideas we adapt. Conformal prediction has been used to calibrate machine-learning models
+for wireless communications~\cite{cohen2022conformal}, and a conformal uncertainty map of
+cellular connection quality has guided where to collect further crowdsourced
+measurements~\cite{jiang2024conformal}. That is offline survey planning, not a UE's online
+decision about which satellites to measure. The skyline learner of~\cite{corici2026skyline}
+estimates uncertainty by Monte Carlo dropout, which its authors describe as a relative
+indicator rather than a calibrated confidence.
+
+\subsection{Positioning of this work}
+Table~\ref{tab:related} contrasts the closest work. No prior scheme uses a \emph{learned}
+predictive uncertainty to decide \emph{which} neighbours a 6G NTN UE still has to
+measure, nor calibrates that uncertainty online. EPHEMO is also predictor-agnostic: the
+skyline learners of~\cite{corici2026skyline,motorola2025obstruction} or the planners
+of~\cite{he2026preho} could supply its means and uncertainties.
+
+\begin{table}[t]
+\centering
+\caption{Closest prior work vs.\ EPHEMO-6G}
+\label{tab:related}
+\setlength{\tabcolsep}{2.2pt}
+\footnotesize
+\begin{fitcol}
+\begin{tabular}{lccccc}
+\toprule
+ & Ephem. & Blockage & Uncert. & Uncert.\ drives & Calib- \\
+Work & pred. & aware & learned & meas.\ selection & rated \\
+\midrule
+A3 / CHO (Rel-17/18)~\cite{ts38300} & T1/D1 & -- & -- & -- & -- \\
+Relaxation~\cite{ts38304,samsung2024search} & time/loc. & -- & -- & when & -- \\
+Qualcomm~\cite{qualcomm2024gap} & \checkmark & -- & -- & gap need & -- \\
+LG~\cite{lg2024measurement} & \checkmark & -- & -- & thresholds & -- \\
+PreHO~\cite{he2026preho} & \checkmark & -- & -- & -- & -- \\
+Khan LCB~\cite{iqbal2026lcb} & \checkmark & -- & assumed & timing only & -- \\
+Skyline~\cite{corici2026skyline,motorola2025obstruction} & \checkmark & \checkmark & (MC dropout) & -- & -- \\
+Conformal map~\cite{jiang2024conformal} & -- & -- & \checkmark & survey sites & \checkmark \\
+Rel-19 study~\cite{lin2023rel19} & -- & (data) & -- & prediction & -- \\
+Bandit NCL~\cite{wang2020cascading} & -- & -- & \checkmark & cell list (TN) & -- \\
+\textbf{EPHEMO-6G} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{fitcol}
+\end{table}

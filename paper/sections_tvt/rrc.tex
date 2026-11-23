@@ -1,0 +1,19 @@
+\section{Mapping to 3GPP RRC and 6G Signalling}\label{sec:rrc}
+\textbf{Mode 1: UE implementation within Rel-17/18.} The network configures a measurement object
+per frequency layer with additional SMTCs whose offsets track the satellites' delay differences, a
+gap pattern for the other layers, and CHO candidates with a T1 or D1 condition combined with an A4
+quality condition. EPHEMO decides inside the UE which configured neighbours it samples in each SMTC
+occasion or gap, and leaves a gap unused when $\mathcal M$ has no inter-frequency satellite. Whether
+skipping samples complies with TS~38.133~\cite{ts38133} depends on the configured reporting and
+relaxation criteria; the RRM relaxation framework is the natural place to define such a criterion.
+The residual one-way delay error after ephemeris pre-compensation stays below 1.3~$\mu$s for 99\% of
+handovers, three orders of magnitude below the 1~ms SMTC granularity, so SMTC windows can be aligned
+per satellite and shortened, and execution can use Rel-18 RACH-less handover.
+
+\textbf{Mode 2: 6G network-assisted orchestration.} The UE reports compact dwell bounds
+$(D^-_j,D^+_j)$ for its top candidates in UE assistance information. The network then restricts the
+cell list and SMTCs to $\mathcal M$, activates gaps only when $\mathcal M$ needs them, prepares CHO
+only for candidates whose optimistic dwell exceeds the serving satellite's pessimistic dwell, sets
+the calibration target $\alpha$ so that reported bounds mean the same thing on every device, and
+aggregates residual statistics per area into priors for new UEs. A function-by-function mapping and
+an illustrative RRC configuration are in the supplementary material.

@@ -1,0 +1,40 @@
+\section{Discussion and Limitations}\label{sec:discussion}
+\textbf{Abstraction.} The simulator abstracts the physical layer to one beam per satellite. Real
+satellites serve many beams, each a cell with its own SSB; EPHEMO's rule applies unchanged per cell,
+and more candidates leave more to prune, but beam switching is not simulated. Blockage is a binary
+line-of-sight test with a fixed NLoS loss, even on LiDAR geometry, and the RRM cost model counts SMTC
+windows and gaps but not RRC signalling or reporting delay.
+
+\textbf{Simulation and modelled energy.} The handover results do not come from a real UE. Real orbits
+with measured ephemeris error, LiDAR buildings, real streets, smartphone logs and the independent ns-3
+TR~38.811 channel remove the main modelling assumptions, but the UE remains modelled. The energy
+constants are mapped from TR~38.840, not measured on a device; absolute energy scales linearly with
+them, so the ratios between policies do not depend on them.
+
+\textbf{Where the energy saving holds.} EPHEMO is not significantly less reliable than the fixed schedule in
+any of our studies. Its energy saving needs several dB of link margin and blockage with directional
+structure. It holds in open, suburban and synthetic urban environments, for static UEs on real city
+geometry and on real constellations, but not for UEs moving through dense city centres, at today's
+direct-to-cell SINR, or on a statistical channel without directional blockage; there it trades energy
+for reliability. Service-time gating is cheaper than default EPHEMO; combining the two closes that gap.
+
+\textbf{Baselines and statistics.} LCB-CHO and PLAN are our re-implementations, given a radio fallback
+and our learned model, so they are, if anything, stronger than their originals. ``Same reliability''
+means no significant paired difference within the reported confidence intervals. EPHEMO's defaults
+were developed on the seed of the reported studies; a sensitivity study shows they are not a finely
+tuned point. Code, parameters and seeds are public.
+
+\section{Conclusion}\label{sec:conclusion}
+Prediction alone does not decide how much a 6G NTN UE must measure; \emph{calibrated prediction
+uncertainty} does. EPHEMO-6G measures a neighbour only when its optimistic dwell could beat the best
+pessimistic dwell and keeps its intervals honest with a distribution-free online calibration. It keeps
+the reliability of a fixed predictive schedule with 68--95\% less neighbour-measurement energy and goes
+below the reliability floor of service-time gating, the closest prior art, with
+\svTleRedSl--\svTleRedOw\% fewer radio-link failures on real Starlink and OneWeb orbits and
+\svCityMovRedMin--\svCityMovRedMax\% fewer for UEs moving through real city streets; with a
+service-time window it does so at the energy of service-time gating. The reliability result holds on
+the independent ns-3 TR~38.811 channel. Because EPHEMO maps onto Rel-17/18 SMTC, gap and CHO
+configuration, it can be deployed as a UE implementation today, and its dwell bounds and calibration
+target are natural candidates for network-assisted 6G NTN mobility. Integration into an open NR-NTN
+protocol stack and validation on an NTN-capable test UE are the next steps. The code and data are
+available at \repourl.
