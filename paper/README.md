@@ -1,12 +1,10 @@
 # EPHEMO-6G manuscripts
 
-> **Publication status: coming soon.** This paper is being prepared for submission to an
-> IEEE journal, with a preprint on TechRxiv. Links will be added here once they are available:
-> - TechRxiv preprint: *coming soon*
-> - IEEE journal version: *coming soon*
+> **Publication status:** submitted to an IEEE journal.
+> - Preprint (Zenodo): [doi:10.5281/zenodo.24747632](https://doi.org/10.5281/zenodo.24747632)
+> - IEEE journal version: under review
 >
-> Until then, these sources are a working draft. Please cite the repository (see
-> [`CITATION.cff`](../CITATION.cff)) rather than this draft.
+> Please cite the preprint (see [`CITATION.cff`](../CITATION.cff)).
 
 One set of shared sections, three LaTeX drivers:
 

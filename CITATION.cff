@@ -15,3 +15,16 @@ keywords:
   - conditional handover
   - mobility management
   - RRM measurements
+preferred-citation:
+  type: article
+  title: "Uncertainty-Driven Measurement Orchestration for Energy-Efficient Predictive Handover in 6G LEO Non-Terrestrial Networks"
+  authors:
+    - family-names: Arelli
+      given-names: Sunny
+      orcid: "https://orcid.org/0009-0005-2144-6065"
+  doi: "10.5281/zenodo.24747632"
+  url: "https://doi.org/10.5281/zenodo.24747632"
+  publisher:
+    name: Zenodo
+  year: 2026
+  notes: "Preprint"

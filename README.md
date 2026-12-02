@@ -5,8 +5,8 @@
 [![ci](https://github.com/sunnyarelli/ephemo-6g/actions/workflows/ci.yml/badge.svg)](https://github.com/sunnyarelli/ephemo-6g/actions/workflows/ci.yml)
 Licence: Apache-2.0 · Python ≥ 3.9 · dependencies: numpy (matplotlib for figures, scipy for statistics, sgp4 for real constellations, pillow for real-city LiDAR)
 
-**Paper:** IEEE journal version and TechRxiv preprint *coming soon*. The LaTeX sources are in
-[`paper/`](paper/README.md), and links will be added here once published.
+**Paper:** preprint on Zenodo, [doi:10.5281/zenodo.24747632](https://doi.org/10.5281/zenodo.24747632). Submitted to an IEEE journal.
+The LaTeX sources are in [`paper/`](paper/README.md).
 
 A 6G NTN phone or IoT device sees about 20 fast-moving LEO satellites, and **neighbour
 measurements** dominate its mobility energy. Ephemeris lets the UE *predict* most of
@@ -301,8 +301,10 @@ SHA-256 checksums for the paper's results are in `data/city/manifest.json`.
 
 ## Citing
 
-See [`CITATION.cff`](CITATION.cff). Paper: TechRxiv preprint and IEEE journal version *coming soon*
-(links will be added here).
+See [`CITATION.cff`](CITATION.cff). Please cite the preprint:
+
+> S. Arelli, "Uncertainty-Driven Measurement Orchestration for Energy-Efficient Predictive Handover
+> in 6G LEO Non-Terrestrial Networks," preprint, Zenodo, 2026, doi: [10.5281/zenodo.24747632](https://doi.org/10.5281/zenodo.24747632).
 
 ## Related work
 
