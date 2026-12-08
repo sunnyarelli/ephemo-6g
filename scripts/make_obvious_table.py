@@ -82,7 +82,7 @@ def main():
            "/ measurement energy in mJ per minute, and the paired RLF change against SVC-T with its Wilcoxon $p$-value. "
            "Same UEs, channels and seeds as the study named in each row.}",
            "\\label{tab:obvious}", "\\footnotesize", "\\setlength{\\tabcolsep}{2.5pt}",
-           "\\begin{tabular}{lrcccccccc}", "\\toprule",
+           "\\resizebox{\\textwidth}{!}{%", "\\begin{tabular}{lrcccccccc}", "\\toprule",
            "Study & UEs & SVC-T & EPHEMO & SVC-U pess. & vs SVC-T & SVC-U opt. & vs SVC-T & EPHEMO-S & vs SVC-T \\\\",
            "\\midrule"]
     for r in rows:
@@ -90,7 +90,7 @@ def main():
         tex.append(f"{r['name']} & {r['ues']} & {cell(m['SVC-T'])} & {cell(m['EPHEMO'])} & {cell(m['SVC-U-pess'])} & "
                    f"{dcell(r['SVC-U-pess|SVC-T'])} & {cell(m['SVC-U-opt'])} & {dcell(r['SVC-U-opt|SVC-T'])} & "
                    f"{cell(m['EPHEMO-S'])} & {dcell(r['EPHEMO-S|SVC-T'])} \\\\")
-    tex += ["\\bottomrule", "\\end{tabular}", "\\end{table*}"]
+    tex += ["\\bottomrule", "\\end{tabular}", "}", "\\end{table*}"]
     open(os.path.join(ROOT, "paper", "generated", "tab_obvious.tex"), "w").write("\n".join(tex) + "\n")
 
     by = {r["name"]: r for r in rows}

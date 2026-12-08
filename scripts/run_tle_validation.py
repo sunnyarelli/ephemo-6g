@@ -45,7 +45,7 @@ sys.path.insert(0, HERE)
 from ephemo6g import SCENARIOS, LinkBudget, SimConfig, build_ue_context, make_skyline, run_policy  # noqa: E402
 from ephemo6g.orbit import geodetic_to_ecef  # noqa: E402
 from ephemo6g.tle import SHELLS, ephemeris_error, load_tle, paired_shell, regional_subset  # noqa: E402
-from run_experiments import (BASELINES, KPIS, POLICY_ORDER, SITES, SPECS, by,  # noqa: E402
+from run_experiments import (BASELINES, KPIS, POLICY_ORDER, SPECS, by,  # noqa: E402
                              drop_ues, make_policy, mean_ci, paired)
 
 TLE_DIR = os.path.join(ROOT, "data", "tle")

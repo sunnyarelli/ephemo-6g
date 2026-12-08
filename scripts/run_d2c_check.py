@@ -137,7 +137,7 @@ def main():
 def write_outputs(out):
     m = out["meta"]
     names = {"open": "Open sky", "suburban": "Suburban", "urban_canyon": "Urban canyon"}
-    L = [f"# Link budget calibrated to measured direct-to-cell SINR", "",
+    L = ["# Link budget calibrated to measured direct-to-cell SINR", "",
          f"EIRP density {m['eirp_dbw_per_mhz']} dBW/MHz at 1.99 GHz, 5 MHz (calibrated on dev seed {m['dev_seed']}).",
          f"Test median served SINR {m['test_median_sinr_db']:.1f} dB (10-90%: {m['test_sinr_p10_p90_db'][0]:.1f} to "
          f"{m['test_sinr_p10_p90_db'][1]:.1f} dB), {m['ues']} fresh UEs per environment.", "",

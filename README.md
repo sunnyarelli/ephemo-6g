@@ -8,7 +8,7 @@ Licence: Apache-2.0 · Python ≥ 3.9 · dependencies: numpy (matplotlib for fig
 **Paper:** preprint on Zenodo, [doi:10.5281/zenodo.24747632](https://doi.org/10.5281/zenodo.24747632). Submitted to an IEEE journal.
 The LaTeX sources are in [`paper/`](paper/README.md).
 
-A 6G NTN phone or IoT device sees about 20 fast-moving LEO satellites, and **neighbour
+A 6G NTN phone or IoT device sees about 20 LEO satellites, and **neighbour
 measurements** dominate its mobility energy. Ephemeris lets the UE *predict* most of
 what it would measure, but a point prediction cannot tell where it is wrong.
 EPHEMO-6G makes **prediction uncertainty decide what to measure**:
@@ -47,7 +47,7 @@ intervals and paired statistics.
 ![KPIs](figures/fig_kpis.png)
 
 **Headline results** (S-band handheld, 100 UEs per environment, 30 min each, UEs at 5 UK sites with synthetic skylines):
-- Urban canyon: **the same reliability as a fixed top-K schedule** (paired RLF difference
+- Urban canyon: **no significant difference in reliability from a fixed top-K schedule** (paired RLF difference
   +0.005/min, 95% CI [−0.008, +0.016], p = 0.11) with **68% less neighbour-measurement energy**;
   95% less in open sky.
 - Against A3 (3 dB, 1 s time-to-trigger): −87% radio-link failures and −99.6% measurement energy. A3 would need 105% of

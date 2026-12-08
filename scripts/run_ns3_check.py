@@ -48,8 +48,8 @@ POLICIES = {
 def ns3_rx_offset(ctx, scen, update_s, stream):
     """Per-step, per-satellite received power at 0 dBm transmit power from ns-3 [dB]."""
     from ns import ns
-    cond = getattr(ns, f"CreateObject")[getattr(ns, f"ThreeGppNTN{scen}ChannelConditionModel")]()
-    pl = getattr(ns, f"CreateObject")[getattr(ns, f"ThreeGppNTN{scen}PropagationLossModel")]()
+    cond = getattr(ns, "CreateObject")[getattr(ns, f"ThreeGppNTN{scen}ChannelConditionModel")]()
+    pl = getattr(ns, "CreateObject")[getattr(ns, f"ThreeGppNTN{scen}PropagationLossModel")]()
     pl.SetAttribute("Frequency", ns.DoubleValue(ctx.link.carrier_hz))
     if update_s > 0:
         cond.SetAttribute("UpdatePeriod", ns.TimeValue(ns.Seconds(update_s)))
@@ -75,7 +75,6 @@ def ns3_rx_offset(ctx, scen, update_s, stream):
     for _ in range(ctx.n_sats):
         n, m = node_mob(); keep.append(n); sats.append(m)
     out = np.full(ctx.visible.shape, -np.inf)
-    t_now = ns.Simulator.Now().GetSeconds()
     for k in range(ctx.visible.shape[0]):
         ns.Simulator.Stop(ns.Seconds(ctx.dt)); ns.Simulator.Run()
         vis = np.flatnonzero(ctx.visible[k])
