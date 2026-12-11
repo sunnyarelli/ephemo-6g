@@ -92,7 +92,10 @@ def main():
     out = os.path.join(root, "urbannav")
     os.makedirs(out, exist_ok=True)
     man_path = os.path.join(root, "manifest.json")
-    manifest = json.load(open(man_path)) if os.path.exists(man_path) else {}
+    manifest = {}
+    if os.path.exists(man_path):
+        with open(man_path) as f:
+            manifest = json.load(f)
     for run, (zip_url, gt_url) in RUNS.items():
         wanted = [f"UrbanNav-HK-{run}.{rx}.nmea" for rx in RECEIVERS]
         gt = os.path.join(out, f"UrbanNav-HK-{run}.truth.txt")

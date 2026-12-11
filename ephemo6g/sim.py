@@ -198,7 +198,9 @@ def run_policy(ctx: UEContext, policy, seed: int = 0) -> dict:
     """Play ``policy`` against ``ctx`` and return 6G NTN mobility KPIs."""
     cfg, dt, T = ctx.cfg, ctx.dt, ctx.T
     t310 = int(round(cfg.t310_s / dt))
-    reest = int(round(cfg.reestablish_s / dt))
+    # At least one step: re-establishment cannot be instantaneous, and with zero steps a UE that
+    # finds no visible satellite would retry at the same step forever.
+    reest = max(1, int(round(cfg.reestablish_s / dt)))
     pp_window = int(round(cfg.ping_pong_window_s / dt))
 
     ctx.reset_run(seed)

@@ -46,7 +46,8 @@ def _require_sgp4():
 def load_tle(path: str) -> dict:
     """Read a 3-line TLE file into ``{norad_id: (name, Satrec)}``."""
     _require_sgp4()
-    lines = [ln.rstrip() for ln in open(path, encoding="ascii", errors="replace") if ln.strip()]
+    with open(path, encoding="ascii", errors="replace") as f:
+        lines = [ln.rstrip() for ln in f if ln.strip()]
     out = {}
     i = 0
     while i + 1 < len(lines):

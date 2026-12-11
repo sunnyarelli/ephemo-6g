@@ -87,6 +87,17 @@ class SimTest(unittest.TestCase):
         self.assertLess(d, 1e-5)   # < 10 us for a 300 m along-track error
         self.assertLess(f, 500.0)
 
+    def test_zero_step_reestablishment_terminates(self):
+        # reestablish_s below dt/2 rounds to zero steps; on a sparse shell with gaps in coverage the
+        # loop used to retry the same step forever.
+        cfg = SimConfig(duration_s=600.0, reestablish_s=0.0, lookahead_s=60.0)
+        const = WalkerDelta(n_planes=6, sats_per_plane=4)
+        tracks = constellation_tracks(const, cfg, np.random.default_rng(0))
+        ctx = build_ue_context(const, cfg, LinkBudget(), make_skyline("open", np.random.default_rng(0)),
+                               51.5, -0.1, *tracks, seed=0)
+        self.assertFalse(ctx.visible[: ctx.T].any(axis=1).all(), "test needs a coverage gap")
+        kpi = run_policy(ctx, A3Policy(), seed=0)
+        self.assertGreater(kpi["outage_pct"], 0)
 
 if __name__ == "__main__":
     unittest.main()

@@ -67,7 +67,10 @@ def main():
     args = ap.parse_args()
     root = os.path.join(os.path.dirname(__file__), "..", "data", "city")
     man_path = os.path.join(root, "manifest.json")
-    manifest = json.load(open(man_path)) if os.path.exists(man_path) else {}
+    manifest = {}
+    if os.path.exists(man_path):
+        with open(man_path) as f:
+            manifest = json.load(f)
     for name in AREAS:
         d = os.path.join(root, name)
         os.makedirs(d, exist_ok=True)
