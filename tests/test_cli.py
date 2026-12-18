@@ -5,13 +5,19 @@
 """python -m ephemo6g: the one-UE policy comparison."""
 
 import contextlib
+import csv
 import io
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
-from ephemo6g.__main__ import POLICIES, compare, format_table, main
+import numpy as np
+
+from ephemo6g.__main__ import (DROP_RADIUS_DEG, POLICIES, SITES, ci95_half_width, compare, compare_per_ue,
+                               format_table, main, summarise)
 
 
 def run_main(*argv):
@@ -62,6 +68,49 @@ class CompareTest(unittest.TestCase):
             self.assertTrue(hasattr(make(), "name"), name)
 
 
+class ManyUEsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.per_ue = compare_per_ue("suburban", "Cardiff", "S", 60.0, 300.0, 4, ["A3", "EPHEMO"], ues=4)
+
+    def test_rows_per_ue_and_policy(self):
+        self.assertEqual([(r["ue"], r["policy"]) for r in self.per_ue],
+                         [(u, p) for u in range(4) for p in ("A3", "EPHEMO")])
+
+    def test_ue0_at_site_others_dropped_nearby(self):
+        lat0, lon0 = SITES["Cardiff"]
+        self.assertEqual((self.per_ue[0]["lat"], self.per_ue[0]["lon"]), (lat0, lon0))
+        spots = {(r["lat"], r["lon"]) for r in self.per_ue}
+        self.assertEqual(len(spots), 4)
+        for lat, lon in spots:
+            self.assertLessEqual(abs(lat - lat0), DROP_RADIUS_DEG)
+            self.assertLessEqual(abs(lon - lon0), DROP_RADIUS_DEG)
+
+    def test_first_ue_matches_a_single_ue_run(self):
+        one = compare_per_ue("suburban", "Cardiff", "S", 60.0, 300.0, 4, ["A3", "EPHEMO"], ues=1)
+        strip = lambda rows: [{k: v for k, v in r.items() if k != "run_time_s"} for r in rows]  # noqa: E731
+        self.assertEqual(strip(one), strip(self.per_ue[:2]))
+
+    def test_summary_is_mean_with_ci(self):
+        rows = summarise(self.per_ue)
+        self.assertEqual([r["policy"] for r in rows], ["A3", "EPHEMO"])
+        a3 = [r["neighbour_meas_per_s"] for r in self.per_ue if r["policy"] == "A3"]
+        self.assertAlmostEqual(rows[0]["neighbour_meas_per_s"], float(np.mean(a3)))
+        self.assertAlmostEqual(rows[0]["neighbour_meas_per_s_ci95"], ci95_half_width(a3))
+        self.assertEqual(rows[0]["ues"], 4)
+        self.assertIn(" +-", format_table(rows))
+
+    def test_ci95_half_width(self):
+        self.assertEqual(ci95_half_width([3.0]), 0.0)
+        self.assertEqual(ci95_half_width([2.0, 2.0, 2.0]), 0.0)
+        self.assertAlmostEqual(ci95_half_width([0.0, 2.0]), 12.706)   # sd sqrt(2), n 2
+        self.assertAlmostEqual(ci95_half_width(list(range(100))), 1.96 * np.std(range(100), ddof=1) / 10)
+
+    def test_zero_ues_rejected(self):
+        with self.assertRaises(ValueError):
+            compare_per_ue(ues=0)
+
+
 class CommandLineTest(unittest.TestCase):
     def test_json_output(self):
         code, out, _ = run_main("--duration", "60", "--policies", "A3,PRED-K", "--json", "--seed", "3")
@@ -70,9 +119,30 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(data["seed"], 3)
         self.assertEqual([r["policy"] for r in data["rows"]], ["A3", "PRED-K"])
 
+    def test_csv_and_json_with_several_ues(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "per_ue.csv")
+            code, out, _ = run_main("--duration", "60", "--policies", "A3,EPHEMO", "--ues", "2",
+                                    "--csv", path, "--json")
+            self.assertEqual(code, 0)
+            data = json.loads(out)
+            self.assertEqual(data["ues"], 2)
+            self.assertEqual(len(data["per_ue"]), 4)
+            with open(path, newline="", encoding="utf-8") as fh:
+                rows = list(csv.DictReader(fh))
+        self.assertEqual(len(rows), 4)
+        self.assertEqual([r["policy"] for r in rows], ["A3", "EPHEMO", "A3", "EPHEMO"])
+        self.assertAlmostEqual(float(rows[0]["neighbour_meas_per_s"]), data["per_ue"][0]["neighbour_meas_per_s"])
+
+    def test_table_header_mentions_ues(self):
+        code, out, _ = run_main("--duration", "60", "--policies", "A3,EPHEMO", "--ues", "2")
+        self.assertEqual(code, 0)
+        self.assertIn("2 UEs near London", out)
+        self.assertIn("mean +- 95% CI", out)
+
     def test_bad_arguments_are_rejected(self):
         for argv in (["--policies", "A3,NOPE"], ["--policies", "A3,A3"], ["--policies", ","],
-                     ["--duration", "0"], ["--eph-error", "-1"], ["--scenario", "moon"]):
+                     ["--duration", "0"], ["--eph-error", "-1"], ["--scenario", "moon"], ["--ues", "0"]):
             code, _, err = run_main(*argv)
             self.assertEqual(code, 2, argv)
             self.assertIn("error", err, argv)

@@ -176,6 +176,7 @@ and u-blox F9P driven 8 km through Hong Kong's urban canyons):
 pip install -e ".[plots,stats,tle,city]"
 python -m unittest discover -s tests -t .
 python -m ephemo6g                          # compare the policies on one UE in a few seconds (--help for options)
+python -m ephemo6g --ues 10 --csv per_ue.csv  # mean and 95% CI over 10 UEs, per-UE rows saved as CSV
 python scripts/run_experiments.py --quick   # ~30 s smoke run
 python scripts/run_experiments.py           # full paper results (~45 min on 12 cores)
 python scripts/run_tle_validation.py --workers 4   # real Starlink/OneWeb orbits (~2.7 h, ~2 GB RAM)
