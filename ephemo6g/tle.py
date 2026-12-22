@@ -43,20 +43,44 @@ def _require_sgp4():
         raise ImportError("TLE validation needs the 'sgp4' package: pip install sgp4")
 
 
+def _tle_checksum_ok(line: str) -> bool:
+    """Column 69: sum of the digits in columns 1-68, plus 1 for each '-', modulo 10."""
+    if len(line) < 69 or not line[68].isdigit():
+        return False
+    total = sum(int(c) if c.isdigit() else c == "-" for c in line[:68])
+    return total % 10 == int(line[68])
+
+
 def load_tle(path: str) -> dict:
-    """Read a 3-line TLE file into ``{norad_id: (name, Satrec)}``."""
+    """Read a 2-line or 3-line TLE file into ``{norad_id: (name, Satrec)}``.
+
+    A record is a line 1 directly followed by a line 2 for the same satellite, both with a
+    valid checksum, optionally preceded by a name line. Anything else (a record cut off at
+    the end of the file, a stray line, a corrupted digit) is skipped, and the reader picks
+    up again at the next valid record instead of misreading every record after it.
+    """
     _require_sgp4()
     with open(path, encoding="ascii", errors="replace") as f:
         lines = [ln.rstrip() for ln in f if ln.strip()]
     out = {}
+    name = ""
     i = 0
-    while i + 1 < len(lines):
-        if lines[i].startswith("1 ") and lines[i + 1].startswith("2 "):
-            name, l1, l2, i = "", lines[i], lines[i + 1], i + 2
-        else:
-            name, l1, l2, i = lines[i].strip(), lines[i + 1], lines[i + 2], i + 3
-        sat = Satrec.twoline2rv(l1, l2)
-        out[sat.satnum] = (name, sat)
+    while i < len(lines):
+        l1 = lines[i]
+        l2 = lines[i + 1] if i + 1 < len(lines) else ""
+        if (l1.startswith("1 ") and l2.startswith("2 ") and l1[2:7] == l2[2:7]
+                and _tle_checksum_ok(l1) and _tle_checksum_ok(l2)):
+            try:
+                sat = Satrec.twoline2rv(l1, l2)
+            except ValueError:
+                sat = None
+            if sat is not None:
+                out[sat.satnum] = (name, sat)
+            name = ""
+            i += 2
+            continue
+        name = "" if l1.startswith(("1 ", "2 ")) else l1.strip()
+        i += 1
     return out
 
 

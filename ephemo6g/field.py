@@ -55,12 +55,28 @@ def _utc_seconds(hhmmss: str) -> float:
     return int(hhmmss[0:2]) * 3600 + int(hhmmss[2:4]) * 60 + float(hhmmss[4:])
 
 
+def _checksum_ok(body: str, tail: str) -> bool:
+    """NMEA checksum: XOR of the characters between '$' and '*', as two hex digits."""
+    try:
+        expected = int(tail[:2], 16)
+    except ValueError:
+        return False
+    x = 0
+    for c in body[1:]:
+        x ^= ord(c)
+    return len(tail) >= 2 and x == expected
+
+
 def parse_gsv(lines, day_start_unix: float | None = None) -> GsvLog:
     """Parse NMEA GSV sentences (first signal of each constellation only).
 
     Epochs are taken from a trailing Unix-millisecond stamp after the checksum
     (Android loggers) or, if absent, from the preceding RMC/GGA/ZDA time, to which
     ``day_start_unix`` (midnight UTC of the log's date) is added.
+
+    Sentences with a wrong or missing checksum, and sentences whose fields do not parse
+    (line noise, a line cut off at the end of the log, binary receiver output mixed in),
+    are skipped rather than stopping the whole log.
     """
     data: dict = defaultdict(dict)
     cur = None
@@ -69,28 +85,42 @@ def parse_gsv(lines, day_start_unix: float | None = None) -> GsvLog:
         if not line.startswith("$") or "*" not in line:
             continue
         body, _, tail = line.partition("*")
+        if not _checksum_ok(body, tail):
+            continue
         stamp = tail.split(",")[1] if "," in tail else ""
         f = body.split(",")
         talker, typ = f[0][1:3], f[0][3:]
         if typ in ("RMC", "GGA", "ZDA") and not stamp and len(f) > 1 and f[1]:
-            cur = _utc_seconds(f[1]) + (day_start_unix or 0.0)
+            try:
+                cur = _utc_seconds(f[1]) + (day_start_unix or 0.0)
+            except ValueError:
+                continue
         if typ != "GSV" or talker not in TALKERS:
             continue
-        key = round(int(stamp) / 1000.0) if stamp else cur
+        try:
+            key = round(int(stamp) / 1000.0) if stamp else cur
+        except ValueError:
+            continue
         if key is None:
             continue
         fields = f[4:]
         sig = fields[-1] if len(fields) % 4 == 1 else "1"
         if sig not in ("1", "0"):  # "0": u-blox list of satellites in view but not tracked
             continue
-        for i in range(0, len(fields) - 3, 4):
-            prn, el, az, cn = fields[i:i + 4]
-            if not prn or not el or not az:
-                continue
-            sid = TALKERS[talker] + prn
+        parsed = []
+        try:
+            for i in range(0, len(fields) - 3, 4):
+                prn, el, az, cn = fields[i:i + 4]
+                if not prn or not el or not az:
+                    continue
+                parsed.append((TALKERS[talker] + prn, float(el), float(az),
+                               float(cn) if cn and sig == "1" else np.nan))
+        except ValueError:
+            continue                    # keep none of a sentence that is partly unreadable
+        for sid, el, az, cn in parsed:
             if sig == "0" and sid in data[key]:
                 continue
-            data[key][sid] = (float(el), float(az), float(cn) if cn and sig == "1" else np.nan)
+            data[key][sid] = (el, az, cn)
     keys = sorted(data)
     rows = [(k, s, *v) for k, key in enumerate(keys) for s, v in data[key].items()]
     if not rows:

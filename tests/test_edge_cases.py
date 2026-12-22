@@ -63,9 +63,17 @@ class TLEFormatTest(unittest.TestCase):
         self.assertLess(const.subset([1]).orbital_speed_m_s, only_iss.orbital_speed_m_s)  # OneWeb ~1200 km
 
 
+def nmea(body, stamp=None):
+    """Sentence with a valid checksum (XOR of the characters between '$' and '*')."""
+    x = 0
+    for ch in body[1:]:
+        x ^= ord(ch)
+    return f"{body}*{x:02X}" + (f",{stamp}" if stamp else "")
+
+
 def gsv(talker, sats, sig="1", stamp=None):
     body = f"${talker}GSV,1,1,{len(sats):02d}," + ",".join(f"{p},{e},{a},{c}" for p, e, a, c in sats) + f",{sig}"
-    return body + "*00" + (f",{stamp}" if stamp else "")
+    return nmea(body, stamp)
 
 
 class FieldParseEdgeTest(unittest.TestCase):
@@ -78,11 +86,11 @@ class FieldParseEdgeTest(unittest.TestCase):
 
     def test_no_gsv_data_raises(self):
         with self.assertRaises(ValueError):
-            field.parse_gsv(["$GNRMC,062844.00,A,2218.09,N,11411.41,E,0.0,,210521,,,D,V*14"])
+            field.parse_gsv([nmea("$GNRMC,062844.00,A,2218.09,N,11411.41,E,0.0,,210521,,,D,V")])
 
     def test_gsv_before_any_time_is_dropped(self):
         lines = [gsv("GP", [("01", 30, 10, 40)]),        # no stamp and no RMC yet: no epoch
-                 "$GNRMC,000001.00,A,0,N,0,E,0,,010121,,,D,V*00",
+                 nmea("$GNRMC,000001.00,A,0,N,0,E,0,,010121,,,D,V"),
                  gsv("GP", [("02", 30, 10, 41)])]
         log = field.parse_gsv(lines, day_start_unix=0.0)
         self.assertEqual(list(log.sat), ["G02"])

@@ -11,9 +11,17 @@ import numpy as np
 from ephemo6g import field
 
 
+def nmea(body, stamp=None):
+    """Sentence with a valid checksum (XOR of the characters between '$' and '*')."""
+    x = 0
+    for ch in body[1:]:
+        x ^= ord(ch)
+    return f"{body}*{x:02X}" + (f",{stamp}" if stamp else "")
+
+
 def gsv(talker, sats, sig="1", stamp=None):
     body = f"${talker}GSV,1,1,{len(sats):02d}," + ",".join(f"{p},{e},{a},{c}" for p, e, a, c in sats) + f",{sig}"
-    return body + "*00" + (f",{stamp}" if stamp else "")
+    return nmea(body, stamp)
 
 
 class TestParse(unittest.TestCase):
@@ -29,7 +37,7 @@ class TestParse(unittest.TestCase):
         self.assertEqual(got["E05"], (50.0, 30.0))
 
     def test_ublox_rmc_time_and_signal_zero(self):
-        lines = ["$GNRMC,062844.00,A,2218.09,N,11411.41,E,0.0,,210521,,,D,V*14",
+        lines = [nmea("$GNRMC,062844.00,A,2218.09,N,11411.41,E,0.0,,210521,,,D,V"),
                  gsv("GP", [("14", 84, 149, 34)]),
                  gsv("GP", [("09", 6, 142, ""), ("14", 84, 149, "")], sig="0")]
         log = field.parse_gsv(lines, day_start_unix=1621555200.0)
