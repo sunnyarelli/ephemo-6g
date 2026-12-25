@@ -177,6 +177,9 @@ pip install -e ".[plots,stats,tle,city]"
 python -m unittest discover -s tests -t .
 python -m ephemo6g                          # compare the policies on one UE in a few seconds (--help for options)
 python -m ephemo6g --ues 10 --csv per_ue.csv  # mean and 95% CI over 10 UEs, per-UE rows saved as CSV
+python -m ephemo6g --ues 10 --paired         # each KPI as the difference to the first policy, paired over UEs
+python -m ephemo6g --sweep eph-error=0,300,1000 --metric rlf   # one KPI across parameter values
+python -m ephemo6g --markdown                # the table as Markdown
 python scripts/run_experiments.py --quick   # ~30 s smoke run
 python scripts/run_experiments.py           # full paper results (~45 min on 12 cores)
 python scripts/run_tle_validation.py --workers 4   # real Starlink/OneWeb orbits (~2.7 h, ~2 GB RAM)

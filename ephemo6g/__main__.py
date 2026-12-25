@@ -8,12 +8,18 @@
     python -m ephemo6g --scenario open --site Edinburgh --link Ka
     python -m ephemo6g --policies A3,EPHEMO --duration 300 --json
     python -m ephemo6g --ues 10 --csv per_ue.csv         # mean and 95% CI over 10 UEs
+    python -m ephemo6g --ues 10 --paired                 # differences to the first policy, paired over UEs
+    python -m ephemo6g --sweep eph-error=0,300,1000 --metric rlf   # one KPI across parameter values
+    python -m ephemo6g --markdown                        # the table as Markdown, e.g. for a PR or README
 
 Every policy is played against the same satellites, skyline and channel, so the
 differences in the table come from the policies alone. The last column is the change
 in neighbour measurements relative to the first policy listed. With --ues N the UEs are
 dropped within 0.3 degrees of the site, each with its own skyline and channel, and the
-table shows the mean over UEs with a 95% confidence interval.
+table shows the mean over UEs with a 95% confidence interval. --paired shows each KPI as
+the difference to the first policy instead, with the interval computed from the per-UE
+differences: every policy runs on the same UEs, so this interval is usually much tighter
+than the one around each mean.
 """
 
 import argparse
@@ -55,6 +61,21 @@ COLUMNS = [  # (key in run_policy's result, header, format)
     ("neighbour_meas_per_s", "nbr meas/s", "{:.2f}"),
     ("meas_energy_mj_per_min", "meas mJ/min", "{:.1f}"),
 ]
+
+
+# --metric names for the KPI columns.
+METRICS = {"rlf": "rlf_per_min", "outage": "outage_pct", "ho": "handovers_per_min", "ping-pong": "ping_pong_pct",
+           "sinr": "mean_sinr_db", "nbr-meas": "neighbour_meas_per_s", "meas-energy": "meas_energy_mj_per_min"}
+
+# --sweep parameters: name -> (compare() keyword, value parser).
+SWEEPS = {
+    "eph-error": ("eph_error_m", float),
+    "duration": ("duration_s", float),
+    "ues": ("ues", int),
+    "scenario": ("scenario", str),
+    "site": ("site", str),
+    "link": ("link", str),
+}
 
 
 def parse_policies(text):
@@ -122,7 +143,11 @@ def ci95_half_width(values):
 
 
 def summarise(per_ue):
-    """Mean over UEs of each KPI per policy, with ``<kpi>_ci95`` half-widths, in policy order."""
+    """Mean over UEs of each KPI per policy, with ``<kpi>_ci95`` half-widths, in policy order.
+
+    Also adds ``<kpi>_diff`` and ``<kpi>_diff_ci95``: the mean difference to the first policy,
+    paired UE by UE, and the 95% CI half-width of those differences.
+    """
     order = list(dict.fromkeys(r["policy"] for r in per_ue))
     rows = []
     for name in order:
@@ -137,6 +162,13 @@ def summarise(per_ue):
     base = rows[0]["neighbour_meas_per_s"]
     for row in rows:
         row["nbr_meas_change_pct"] = (100.0 * (row["neighbour_meas_per_s"] / base - 1.0)) if base else 0.0
+    ref = {r["ue"]: r for r in per_ue if r["policy"] == order[0]}
+    for row in rows:
+        mine = [r for r in per_ue if r["policy"] == row["policy"]]
+        for k, _, _ in COLUMNS:
+            diffs = [r[k] - ref[r["ue"]][k] for r in mine]
+            row[k + "_diff"] = float(np.mean(diffs))
+            row[k + "_diff_ci95"] = ci95_half_width(diffs)
     return rows
 
 
@@ -153,21 +185,91 @@ def write_csv(per_ue, path):
         w.writerows(per_ue)
 
 
-def format_table(rows):
-    with_ci = any(r.get("ues", 1) > 1 for r in rows)
-
-    def cell(r, k, fmt):
-        return fmt.format(r[k]) + (" +-" + fmt.format(r[k + "_ci95"]) if with_ci else "")
-
-    headers = ["policy"] + [h for _, h, _ in COLUMNS] + [f"vs {rows[0]['policy']}"]
-    body = [[r["policy"]] + [cell(r, k, fmt) for k, _, fmt in COLUMNS] + [f"{r['nbr_meas_change_pct']:+.1f}%"]
-            for r in rows]
+def render(headers, body, markdown=False):
+    """Text table with the first column left-aligned and the others right-aligned, or a Markdown table."""
+    if markdown:
+        lines = ["| " + " | ".join(headers) + " |", "|" + "|".join([" --- "] + [" ---: "] * (len(headers) - 1)) + "|"]
+        lines += ["| " + " | ".join(line) + " |" for line in body]
+        return "\n".join(lines)
     widths = [max(len(h), *(len(line[i]) for line in body)) for i, h in enumerate(headers)]
     lines = ["  ".join(h.ljust(w) if i == 0 else h.rjust(w) for i, (h, w) in enumerate(zip(headers, widths)))]
     lines.append("  ".join("-" * w for w in widths))
     for line in body:
         lines.append("  ".join(c.ljust(w) if i == 0 else c.rjust(w) for i, (c, w) in enumerate(zip(line, widths))))
     return "\n".join(lines)
+
+
+def format_table(rows, markdown=False, paired=False):
+    """One row per policy. With ``paired`` each KPI is the difference to the first policy."""
+    with_ci = any(r.get("ues", 1) > 1 for r in rows)
+    pm = " ± " if markdown else " +-"
+
+    def cell(r, k, fmt):
+        if paired:
+            if r is rows[0]:
+                return "ref"
+            fmt = fmt.replace("{:", "{:+")
+            k += "_diff"
+        return fmt.format(r[k]) + (pm + fmt.replace("{:+", "{:").format(r[k + "_ci95"]) if with_ci else "")
+
+    headers = ["policy"] + ["diff " * paired + h for _, h, _ in COLUMNS]
+    headers.append(f"vs {rows[0]['policy']}")
+    body = [[r["policy"]] + [cell(r, k, fmt) for k, _, fmt in COLUMNS] + [f"{r['nbr_meas_change_pct']:+.1f}%"]
+            for r in rows]
+    return render(headers, body, markdown)
+
+
+def run_sweep(param, values, policies, ues=1, seed=0, **fixed):
+    """Run compare_per_ue once per value of ``param``; returns a list of (value, summary rows, per-UE rows)."""
+    key, _ = SWEEPS[param]
+    out = []
+    for v in values:
+        kwargs = dict(fixed, policies=policies, ues=ues, seed=seed)
+        kwargs[key] = v
+        per_ue = compare_per_ue(**kwargs)
+        out.append((v, summarise(per_ue), per_ue))
+    return out
+
+
+def format_sweep(param, metric, results, markdown=False):
+    """Policies down, parameter values across, one KPI (mean, +- 95% CI with several UEs) per cell."""
+    key = METRICS[metric]
+    fmt = next(f for k, _, f in COLUMNS if k == key)
+    with_ci = any(r.get("ues", 1) > 1 for _, rows, _ in results for r in rows)
+    pm = " ± " if markdown else " +-"
+    headers = ["policy"] + [f"{param}={v:g}" if isinstance(v, float) else f"{param}={v}" for v, _, _ in results]
+    body = []
+    for name in [r["policy"] for r in results[0][1]]:
+        line = [name]
+        for _, rows, _ in results:
+            r = next(x for x in rows if x["policy"] == name)
+            line.append(fmt.format(r[key]) + (pm + fmt.format(r[key + "_ci95"]) if with_ci else ""))
+        body.append(line)
+    return render(headers, body, markdown)
+
+
+def parse_sweep(text):
+    name, sep, vals = text.partition("=")
+    if not sep or name not in SWEEPS:
+        raise argparse.ArgumentTypeError(f"expected PARAM=v1,v2,... with PARAM one of {', '.join(SWEEPS)}")
+    _, conv = SWEEPS[name]
+    try:
+        values = [conv(v.strip()) for v in vals.split(",") if v.strip()]
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(f"bad value for {name}: {e}") from None
+    if not values:
+        raise argparse.ArgumentTypeError(f"no values given for {name}")
+    if len(set(values)) != len(values):
+        raise argparse.ArgumentTypeError("each value may be listed once")
+    choices = {"scenario": SCENARIOS, "site": list(SITES), "link": list(LINKS)}.get(name)
+    bad = [v for v in values if choices is not None and v not in choices]
+    if bad:
+        raise argparse.ArgumentTypeError(f"unknown {name} {', '.join(bad)}; choose from {', '.join(choices)}")
+    if name in ("duration", "ues") and min(values) <= 0:
+        raise argparse.ArgumentTypeError(f"{name} values must be greater than 0")
+    if name == "eph-error" and min(values) < 0:
+        raise argparse.ArgumentTypeError("eph-error values must not be negative")
+    return name, values
 
 
 def main(argv=None):
@@ -185,13 +287,25 @@ def main(argv=None):
                          f"available: {', '.join(POLICIES)})")
     ap.add_argument("--ues", type=int, default=1, metavar="N",
                     help="average over N UEs dropped around the site, with 95%% CIs (default 1)")
-    ap.add_argument("--json", action="store_true", help="print the summary and per-UE rows as JSON")
+    out = ap.add_mutually_exclusive_group()
+    out.add_argument("--json", action="store_true", help="print the summary and per-UE rows as JSON")
+    out.add_argument("--markdown", action="store_true", help="print the table as Markdown")
     ap.add_argument("--csv", metavar="FILE", help="also write one row per UE and policy to FILE")
+    ap.add_argument("--paired", action="store_true",
+                    help="show each KPI as the difference to the first policy, with paired 95%% CIs over UEs")
+    ap.add_argument("--sweep", type=parse_sweep, metavar="PARAM=V1,V2,...",
+                    help=f"repeat the comparison for each value of one parameter ({', '.join(SWEEPS)})")
+    ap.add_argument("--metric", choices=list(METRICS), default="rlf",
+                    help="KPI shown in the --sweep table (default rlf)")
     args = ap.parse_args(argv)
     if args.eph_error < 0:
         ap.error("--eph-error must not be negative")
     if args.ues < 1:
         ap.error("--ues must be at least 1")
+    if args.sweep and args.paired:
+        ap.error("--paired cannot be combined with --sweep")
+    if args.sweep:
+        return sweep_main(args)
 
     per_ue = compare_per_ue(args.scenario, args.site, args.link, args.duration, args.eph_error, args.seed,
                             args.policies, args.ues)
@@ -207,7 +321,32 @@ def main(argv=None):
         print(f"{args.scenario} {who} near {args.site}, {args.link}-band, {args.duration:g} s simulated, "
               f"ephemeris error {args.eph_error:g} m, seed {args.seed}"
               + (" (mean +- 95% CI over UEs)" if args.ues > 1 else "") + "\n")
-        print(format_table(rows))
+        print(format_table(rows, markdown=args.markdown, paired=args.paired))
+        if args.csv:
+            print(f"\nper-UE rows written to {args.csv}")
+    return 0
+
+
+def sweep_main(args):
+    param, values = args.sweep
+    fixed = {"scenario": args.scenario, "site": args.site, "link": args.link, "duration_s": args.duration,
+             "eph_error_m": args.eph_error}
+    fixed.pop(SWEEPS[param][0], None)
+    ues = args.ues
+    results = run_sweep(param, values, args.policies, ues=ues, seed=args.seed, **fixed)
+    if args.csv:
+        per_ue = [{param: v, **r} for v, _, ue_rows in results for r in ue_rows]
+        write_csv(per_ue, args.csv)
+    if args.json:
+        print(json.dumps({"sweep": param, "values": values, "metric": args.metric, "seed": args.seed,
+                          "fixed": fixed, "ues": ues,
+                          "results": [{"value": v, "rows": rows, "per_ue": per_ue} for v, rows, per_ue in results]},
+                         indent=2))
+    else:
+        what = next(h for k, h, _ in COLUMNS if k == METRICS[args.metric])
+        print(f"{what} for each {param} value, seed {args.seed}"
+              + (f", mean +- 95% CI over {ues} UEs" if ues > 1 and param != "ues" else "") + "\n")
+        print(format_sweep(param, args.metric, results, markdown=args.markdown))
         if args.csv:
             print(f"\nper-UE rows written to {args.csv}")
     return 0
